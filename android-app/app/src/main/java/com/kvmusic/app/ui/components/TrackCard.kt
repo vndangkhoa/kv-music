@@ -139,10 +139,10 @@ fun TrackListItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
+            .defaultMinSize(minHeight = 60.dp)
             .applePointerHover(RoundedCornerShape(12.dp))
             .clickable { onTrackClick() }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(start = 12.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (rankNumber != null) {
@@ -159,7 +159,7 @@ fun TrackListItem(
 
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(48.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(colors.bgTertiary)
                 .border(0.5.dp, colors.separator, RoundedCornerShape(10.dp)),
@@ -191,7 +191,7 @@ fun TrackListItem(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 14.dp, end = 8.dp)
+                .padding(start = 12.dp, end = 4.dp)
         ) {
             Text(
                 text = track.title,
@@ -231,7 +231,7 @@ fun TrackListItem(
 
         IconButton(
             onClick = { showMenuSheet = true },
-            modifier = Modifier.size(44.dp)
+            modifier = Modifier.size(40.dp)
         ) {
             Icon(
                 imageVector = YtmIcons.OverflowVertical24,
@@ -491,15 +491,15 @@ fun TrackCardSquare(
         modifier = modifier
             .applePointerHover(RoundedCornerShape(14.dp))
             .clickable { onClick() }
-            .padding(4.dp)
+            .padding(2.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(colors.bgTertiary)
-                .border(0.5.dp, colors.separator, RoundedCornerShape(12.dp)),
+                .border(0.5.dp, colors.separator, RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center
         ) {
             AsyncImage(

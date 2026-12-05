@@ -43,15 +43,27 @@ data class AdaptiveLayoutInfo(
     val gridColumns: Int
         get() = when (tier) {
             WindowTier.COMPACT -> 2
-            WindowTier.MEDIUM -> if (widthDp >= 740.dp) 4 else 2 // strictly even for foldable hinge safety
-            WindowTier.EXPANDED -> if (widthDp >= 1040.dp) 4 else 3
+            WindowTier.MEDIUM -> when {
+                foldPosture == FoldPosture.BOOK -> 4
+                widthDp >= 740.dp -> 4
+                else -> 3
+            }
+            WindowTier.EXPANDED -> if (widthDp >= 1000.dp) 4 else 3
             WindowTier.DESKTOP -> if (widthDp >= 1520.dp) 6 else 5
+        }
+
+    val artistGridColumns: Int
+        get() = when (tier) {
+            WindowTier.COMPACT -> 3
+            WindowTier.MEDIUM -> 4
+            WindowTier.EXPANDED -> if (widthDp >= 1000.dp) 5 else 4
+            WindowTier.DESKTOP -> 6
         }
 
     val moodGridColumns: Int
         get() = when (tier) {
             WindowTier.COMPACT -> 2
-            WindowTier.MEDIUM -> 2
+            WindowTier.MEDIUM -> if (foldPosture == FoldPosture.BOOK || widthDp >= 740.dp) 4 else 3
             WindowTier.EXPANDED -> 4
             WindowTier.DESKTOP -> 5
         }
@@ -59,13 +71,17 @@ data class AdaptiveLayoutInfo(
     val chartColumns: Int
         get() = when (tier) {
             WindowTier.COMPACT -> 1
-            WindowTier.MEDIUM, WindowTier.EXPANDED, WindowTier.DESKTOP -> 2
+            WindowTier.MEDIUM -> if (widthDp >= 760.dp) 2 else 1
+            WindowTier.EXPANDED, WindowTier.DESKTOP -> 2
         }
+
+    val useGroupedTwoColumnQuickPicks: Boolean
+        get() = widthDp >= 760.dp
 
     val horizontalPadding: Dp
         get() = when (tier) {
             WindowTier.COMPACT -> 16.dp
-            WindowTier.MEDIUM -> 24.dp
+            WindowTier.MEDIUM -> 20.dp
             WindowTier.EXPANDED -> 28.dp
             WindowTier.DESKTOP -> 36.dp
         }

@@ -88,21 +88,21 @@ fun MiniPlayer(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = if (layout.tier == WindowTier.COMPACT) 12.dp else 18.dp),
             contentAlignment = Alignment.Center
         ) {
             AppleGlassSurface(
                 modifier = Modifier
                     .then(
-                        if (layout.tier == WindowTier.COMPACT) {
-                            Modifier.fillMaxWidth()
-                        } else {
-                            Modifier.widthIn(max = 580.dp).fillMaxWidth()
+                        when (layout.tier) {
+                            WindowTier.COMPACT -> Modifier.fillMaxWidth()
+                            WindowTier.MEDIUM -> Modifier.widthIn(max = 500.dp).fillMaxWidth()
+                            else -> Modifier.widthIn(max = 560.dp).fillMaxWidth()
                         }
                     )
-                    .height(62.dp)
+                    .height(60.dp)
                     .clickable { onClickExpand() },
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 elevation = 14.dp
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {

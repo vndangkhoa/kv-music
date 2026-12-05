@@ -725,36 +725,41 @@ fun SearchScreen(
                                         }
                                     }
                                 } else {
-                                    val pairs = remember(trendingSlice) { trendingSlice.chunked(2) }
-                                    Column(
+                                    val splitIndex = remember(trendingSlice) { (trendingSlice.size + 1) / 2 }
+                                    val leftTrending = trendingSlice.take(splitIndex)
+                                    val rightTrending = trendingSlice.drop(splitIndex)
+                                    Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = hPad),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        verticalAlignment = Alignment.Top
                                     ) {
-                                        pairs.forEachIndexed { rowIdx, pair ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                pair.forEachIndexed { colIdx, track ->
-                                                    val rank = rowIdx * 2 + colIdx + 1
-                                                    AppleGroupCard(
-                                                        modifier = Modifier.weight(1f),
-                                                        shape = RoundedCornerShape(14.dp)
-                                                    ) {
+                                        listOf(0 to leftTrending, splitIndex to rightTrending).forEach { (startIdx, colTracks) ->
+                                            if (colTracks.isNotEmpty()) {
+                                                AppleGroupCard(
+                                                    modifier = Modifier.weight(1f),
+                                                    shape = RoundedCornerShape(16.dp)
+                                                ) {
+                                                    colTracks.forEachIndexed { idx, track ->
                                                         TrackListItem(
                                                             track = track,
-                                                            rankNumber = rank,
+                                                            rankNumber = startIdx + idx + 1,
                                                             onTrackClick = { PlayerManager.playTrack(track, trendingSlice) },
                                                             isLiked = likedIds.contains(track.id),
                                                             onLikeClick = { PlayerManager.toggleLike(track.id) }
                                                         )
+                                                        if (idx < colTracks.lastIndex) {
+                                                            HorizontalDivider(
+                                                                modifier = Modifier.padding(start = 94.dp, end = 12.dp),
+                                                                thickness = 0.5.dp,
+                                                                color = colors.separator
+                                                            )
+                                                        }
                                                     }
                                                 }
-                                                if (pair.size == 1) {
-                                                    Spacer(modifier = Modifier.weight(1f))
-                                                }
+                                            } else {
+                                                Spacer(modifier = Modifier.weight(1f))
                                             }
                                         }
                                     }

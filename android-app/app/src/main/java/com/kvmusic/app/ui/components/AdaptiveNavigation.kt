@@ -153,27 +153,29 @@ fun AppleNavigationRail(
             .statusBarsPadding()
             .navigationBarsPadding()
             .displayCutoutPadding()
-            .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
+            .padding(start = 10.dp, top = 10.dp, bottom = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
         AppleGlassSurface(
-            modifier = Modifier
-                .width(78.dp)
-                .fillMaxHeight(),
-            shape = RoundedCornerShape(26.dp),
+            modifier = Modifier.width(72.dp),
+            shape = RoundedCornerShape(28.dp),
             elevation = 14.dp
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(vertical = 14.dp, horizontal = 6.dp),
+                modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                KvMusicBrandMark(modifier = Modifier.size(30.dp))
-                Spacer(modifier = Modifier.height(16.dp))
+                KvMusicBrandMark(modifier = Modifier.size(28.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(
+                    modifier = Modifier.width(28.dp),
+                    thickness = 0.5.dp,
+                    color = colors.separator
+                )
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Top),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     topNavItems.forEach { screen ->
@@ -186,7 +188,7 @@ fun AppleNavigationRail(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minHeight = 56.dp)
+                                .defaultMinSize(minHeight = 54.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(
                                     when {
@@ -203,7 +205,7 @@ fun AppleNavigationRail(
                                     role = Role.Tab,
                                     onClick = { onNavigate(screen.route) }
                                 )
-                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                                .padding(vertical = 7.dp, horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -213,7 +215,7 @@ fun AppleNavigationRail(
                                 tint = tint,
                                 modifier = Modifier.size(22.dp)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
                                 text = screen.title,
                                 style = type.caption2,

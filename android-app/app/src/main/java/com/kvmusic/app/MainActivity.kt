@@ -324,12 +324,6 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
 
-                                        ScrollEdgeFade(
-                                            isTop = true,
-                                            height = 56.dp,
-                                            modifier = Modifier.align(Alignment.TopCenter)
-                                        )
-
                                         if (currentTrack != null) {
                                             ScrollEdgeFade(
                                                 isTop = false,

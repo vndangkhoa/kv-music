@@ -4,6 +4,14 @@ All notable changes to KV Music will be documented in this file.
 
 ## [Unreleased]
 
+## [Android 1.3.1] - 2026-12-05
+
+### Changed
+- **Foldable, Tablet & Desktop Layout Density & Polish (`android-app`, `v1.3.1` / `versionCode = 12`)**:
+  - **Proportioned Media Grids (`AdaptiveLayout.kt`, `HomeScreen.kt`, `SearchScreen.kt`)**: Switched unfolded Foldables (`MEDIUM`) to a **4-column** `Recommended Artists` grid (`widthIn(max = 148.dp)`), **3-column** `Mixed For You` / `New Albums & Singles` grid (`4` on `>= 740dp` / `BOOK`), and **3–4 column** mood tiles.
+  - **Unified Grouped Track Tables (`HomeScreen.kt`, `SearchScreen.kt`, `LibraryScreen.kt`)**: Uses snapping 4-row grouped Quick Picks below `760dp` and unified side-by-side `AppleGroupCard` tables with hairline inset dividers across Quick Picks, Top Charts, Trending, and Library at `>= 760dp`.
+  - **Centered Floating Glass Rail & Compact Row Spacing (`AdaptiveNavigation.kt`, `MiniPlayer.kt`, `TrackCard.kt`, `MainActivity.kt`)**: Replaced the full-height rail with a vertically centered content-wrapped Liquid Glass capsule, tightened `TrackListItem` padding to preserve song titles, refined floating `MiniPlayer` proportions, and removed duplicate `ScrollEdgeFade` in Tablet mode.
+
 ## [Android 1.3.0] - 2026-12-05
 
 ### Changed

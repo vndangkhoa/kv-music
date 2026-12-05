@@ -362,9 +362,9 @@ fun HomeScreen(
                                     modifier = Modifier.padding(horizontal = hPad, vertical = 8.dp)
                                 )
 
-                                if (layout.tier == WindowTier.COMPACT) {
+                                if (!layout.useGroupedTwoColumnQuickPicks) {
                                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                        val columnWidth = (maxWidth - 44.dp).coerceIn(280.dp, 356.dp)
+                                        val columnWidth = (maxWidth - 48.dp).coerceIn(300.dp, 380.dp)
                                         val columns = remember(quickPicks) { quickPicks.chunked(4) }
                                         LazyRow(
                                             state = quickPicksCarouselState,
@@ -385,7 +385,7 @@ fun HomeScreen(
                                                         )
                                                         if (idx < columnTracks.lastIndex) {
                                                             HorizontalDivider(
-                                                                modifier = Modifier.padding(start = 76.dp, end = 12.dp),
+                                                                modifier = Modifier.padding(start = 72.dp, end = 12.dp),
                                                                 thickness = 0.5.dp,
                                                                 color = colors.separator
                                                             )
@@ -396,35 +396,42 @@ fun HomeScreen(
                                         }
                                     }
                                 } else {
-                                    // 2-column grid on Foldable / Tablet / Desktop (even column count)
-                                    val gridItems = remember(quickPicks) { quickPicks.take(12).chunked(2) }
-                                    Column(
+                                    // Two side-by-side grouped panels on wide Tablet / Desktop (>= 760dp)
+                                    val visiblePicks = remember(quickPicks) { quickPicks.take(10) }
+                                    val splitIndex = remember(visiblePicks) { (visiblePicks.size + 1) / 2 }
+                                    val leftPicks = visiblePicks.take(splitIndex)
+                                    val rightPicks = visiblePicks.drop(splitIndex)
+                                    Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = hPad),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        verticalAlignment = Alignment.Top
                                     ) {
-                                        gridItems.forEach { pair ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                pair.forEach { track ->
-                                                    AppleGroupCard(
-                                                        modifier = Modifier.weight(1f),
-                                                        shape = RoundedCornerShape(14.dp)
-                                                    ) {
+                                        listOf(leftPicks, rightPicks).forEach { columnTracks ->
+                                            if (columnTracks.isNotEmpty()) {
+                                                AppleGroupCard(
+                                                    modifier = Modifier.weight(1f),
+                                                    shape = RoundedCornerShape(16.dp)
+                                                ) {
+                                                    columnTracks.forEachIndexed { idx, track ->
                                                         TrackListItem(
                                                             track = track,
                                                             onTrackClick = { PlayerManager.playTrack(track, quickPicks) },
                                                             isLiked = likedIds.contains(track.id),
                                                             onLikeClick = { PlayerManager.toggleLike(track.id) }
                                                         )
+                                                        if (idx < columnTracks.lastIndex) {
+                                                            HorizontalDivider(
+                                                                modifier = Modifier.padding(start = 72.dp, end = 12.dp),
+                                                                thickness = 0.5.dp,
+                                                                color = colors.separator
+                                                            )
+                                                        }
                                                     }
                                                 }
-                                                if (pair.size == 1) {
-                                                    Spacer(modifier = Modifier.weight(1f))
-                                                }
+                                            } else {
+                                                Spacer(modifier = Modifier.weight(1f))
                                             }
                                         }
                                     }
@@ -558,7 +565,7 @@ fun HomeScreen(
                                         }
                                     }
                                 } else {
-                                    val cols = layout.gridColumns
+                                    val cols = layout.artistGridColumns
                                     val rows = remember(topArtists, cols) { topArtists.take(cols * 2).chunked(cols) }
                                     Column(
                                         modifier = Modifier
@@ -640,36 +647,41 @@ fun HomeScreen(
                                         }
                                     }
                                 } else {
-                                    val chartPairs = remember(chartSlice) { chartSlice.chunked(2) }
-                                    Column(
+                                    val splitIndex = remember(chartSlice) { (chartSlice.size + 1) / 2 }
+                                    val leftCharts = chartSlice.take(splitIndex)
+                                    val rightCharts = chartSlice.drop(splitIndex)
+                                    Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = hPad),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        verticalAlignment = Alignment.Top
                                     ) {
-                                        chartPairs.forEachIndexed { rowIndex, pair ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                pair.forEachIndexed { colIndex, track ->
-                                                    val rank = rowIndex * 2 + colIndex + 1
-                                                    AppleGroupCard(
-                                                        modifier = Modifier.weight(1f),
-                                                        shape = RoundedCornerShape(14.dp)
-                                                    ) {
+                                        listOf(0 to leftCharts, splitIndex to rightCharts).forEach { (startIdx, colTracks) ->
+                                            if (colTracks.isNotEmpty()) {
+                                                AppleGroupCard(
+                                                    modifier = Modifier.weight(1f),
+                                                    shape = RoundedCornerShape(16.dp)
+                                                ) {
+                                                    colTracks.forEachIndexed { idx, track ->
                                                         TrackListItem(
                                                             track = track,
-                                                            rankNumber = rank,
+                                                            rankNumber = startIdx + idx + 1,
                                                             onTrackClick = { PlayerManager.playTrack(track, chartSlice) },
                                                             isLiked = likedIds.contains(track.id),
                                                             onLikeClick = { PlayerManager.toggleLike(track.id) }
                                                         )
+                                                        if (idx < colTracks.lastIndex) {
+                                                            HorizontalDivider(
+                                                                modifier = Modifier.padding(start = 94.dp, end = 12.dp),
+                                                                thickness = 0.5.dp,
+                                                                color = colors.separator
+                                                            )
+                                                        }
                                                     }
                                                 }
-                                                if (pair.size == 1) {
-                                                    Spacer(modifier = Modifier.weight(1f))
-                                                }
+                                            } else {
+                                                Spacer(modifier = Modifier.weight(1f))
                                             }
                                         }
                                     }
@@ -788,6 +800,7 @@ private fun ArtistGridTile(
             contentDescription = artist.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier
+                .widthIn(max = 148.dp)
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(CircleShape)

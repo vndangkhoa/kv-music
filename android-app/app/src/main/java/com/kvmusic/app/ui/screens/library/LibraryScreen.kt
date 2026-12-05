@@ -1114,28 +1114,38 @@ private fun TrackCollectionAdaptiveList(
                 }
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                tracks.chunked(2).forEach { pair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        pair.forEach { track ->
-                            AppleGroupCard(
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
+            val splitIndex = remember(tracks) { (tracks.size + 1) / 2 }
+            val leftTracks = tracks.take(splitIndex)
+            val rightTracks = tracks.drop(splitIndex)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                listOf(leftTracks, rightTracks).forEach { colTracks ->
+                    if (colTracks.isNotEmpty()) {
+                        AppleGroupCard(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            colTracks.forEachIndexed { idx, track ->
                                 TrackListItem(
                                     track = track,
                                     onTrackClick = { PlayerManager.playTrack(track, tracks) },
                                     isLiked = likedIds.contains(track.id),
                                     onLikeClick = { PlayerManager.toggleLike(track.id) }
                                 )
+                                if (idx < colTracks.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 72.dp, end = 12.dp),
+                                        thickness = 0.5.dp,
+                                        color = colors.separator
+                                    )
+                                }
                             }
                         }
-                        if (pair.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
