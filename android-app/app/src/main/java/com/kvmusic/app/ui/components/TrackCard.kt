@@ -4,26 +4,33 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -34,24 +41,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.kvmusic.app.data.model.Track
 import com.kvmusic.app.player.PlayerManager
-import com.kvmusic.app.ui.theme.YtmBlackAt50
-import com.kvmusic.app.ui.theme.YtmGreen01
-import com.kvmusic.app.ui.theme.YtmGrey11
-import com.kvmusic.app.ui.theme.YtmGrey12
-import com.kvmusic.app.ui.theme.YtmSubtitle01
-import com.kvmusic.app.ui.theme.YtmTitle02
-import com.kvmusic.app.ui.theme.YtmWhite
-import com.kvmusic.app.ui.theme.YtmWhite08
-import com.kvmusic.app.ui.theme.YtmWhite67
+import com.kvmusic.app.ui.theme.AppleTheme
+import com.kvmusic.app.ui.theme.MediaControlWhite
 import java.util.Locale
 
 internal fun formatDuration(durationSeconds: Int): String {
@@ -91,6 +93,8 @@ fun TrackListItem(
     onRemoveFromPlaylist: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
     val currentTrack by PlayerManager.currentTrack.collectAsState()
     val isPlayerPlaying by PlayerManager.isPlaying.collectAsState()
     val downloadedIds by PlayerManager.downloadedTrackIds.collectAsState()
@@ -98,6 +102,7 @@ fun TrackListItem(
     val likedIds by PlayerManager.likedTrackIds.collectAsState()
 
     val isCurrentPlaying = currentTrack?.id == track.id && isPlayerPlaying
+    val isCurrentTrack = currentTrack?.id == track.id
     val isDownloaded = downloadedIds.contains(track.id)
     val trackDownloadProgress = downloadProgress[track.id]
 
@@ -135,26 +140,29 @@ fun TrackListItem(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 64.dp)
+            .applePointerHover(RoundedCornerShape(12.dp))
             .clickable { onTrackClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (rankNumber != null) {
             Text(
                 text = "$rankNumber",
-                style = YtmTitle02,
-                color = YtmWhite,
+                style = type.subhead,
+                fontWeight = FontWeight.SemiBold,
+                color = if (rankNumber <= 3) colors.accent else colors.labelSecondary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.width(24.dp)
+                modifier = Modifier.width(26.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
 
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(YtmGrey12),
+                .size(52.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.bgTertiary)
+                .border(0.5.dp, colors.separator, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
             AsyncImage(
@@ -167,13 +175,13 @@ fun TrackListItem(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(YtmBlackAt50),
+                        .background(Color(0x88000000)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = YtmIcons.WaveformMusic18,
                         contentDescription = "Playing",
-                        tint = YtmWhite,
+                        tint = MediaControlWhite,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -183,12 +191,13 @@ fun TrackListItem(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 16.dp, end = 8.dp)
+                .padding(start = 14.dp, end = 8.dp)
         ) {
             Text(
                 text = track.title,
-                style = YtmTitle02,
-                color = YtmWhite,
+                style = type.callout,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isCurrentTrack) colors.accent else colors.labelPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -196,7 +205,7 @@ fun TrackListItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (trackDownloadProgress != null) {
                     CircularProgressIndicator(
-                        color = YtmWhite,
+                        color = colors.accent,
                         strokeWidth = 1.5.dp,
                         modifier = Modifier.size(12.dp)
                     )
@@ -205,15 +214,15 @@ fun TrackListItem(
                     Icon(
                         imageVector = YtmIcons.Downloaded24,
                         contentDescription = "Downloaded",
-                        tint = YtmGreen01,
+                        tint = colors.signalGreen,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                 }
                 Text(
                     text = subtitleText,
-                    style = YtmSubtitle01,
-                    color = YtmWhite67,
+                    style = type.footnote,
+                    color = colors.labelSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -222,13 +231,13 @@ fun TrackListItem(
 
         IconButton(
             onClick = { showMenuSheet = true },
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(44.dp)
         ) {
             Icon(
                 imageVector = YtmIcons.OverflowVertical24,
-                contentDescription = "Menu",
-                tint = YtmWhite67,
-                modifier = Modifier.size(24.dp)
+                contentDescription = "Track options",
+                tint = colors.labelSecondary,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -299,19 +308,31 @@ private fun TrackMenuBottomSheet(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onShare: () -> Unit
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = YtmGrey11,
-        contentColor = YtmWhite,
-        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
-        dragHandle = null
+        containerColor = colors.bgElevated,
+        contentColor = colors.labelPrimary,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 4.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(colors.labelTertiary.copy(alpha = 0.4f))
+            )
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = 520.dp)
                 .navigationBarsPadding()
-                .padding(bottom = 8.dp)
+                .padding(bottom = 12.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -324,9 +345,9 @@ private fun TrackMenuBottomSheet(
                     contentDescription = track.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(YtmGrey12)
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colors.bgTertiary)
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -334,45 +355,49 @@ private fun TrackMenuBottomSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = track.title,
-                        style = YtmTitle02,
-                        color = YtmWhite,
+                        style = type.headline,
+                        color = colors.labelPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = track.artist,
-                        style = YtmSubtitle01,
-                        color = YtmWhite67,
+                        style = type.footnote,
+                        color = colors.labelSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                IconButton(onClick = onToggleLike) {
+                IconButton(onClick = onToggleLike, modifier = Modifier.size(44.dp)) {
                     Icon(
                         imageVector = if (isLiked) YtmIcons.ThumbUpFilled else YtmIcons.ThumbUpOutline,
                         contentDescription = if (isLiked) "Unlike" else "Like",
-                        tint = YtmWhite,
-                        modifier = Modifier.size(24.dp)
+                        tint = if (isLiked) colors.accent else colors.labelPrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = "Close",
+                        style = type.subhead,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.accent
                     )
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(YtmWhite08)
-            )
+            HorizontalDivider(thickness = 0.5.dp, color = colors.separator)
 
             TrackMenuItem(
                 icon = YtmIcons.QueueNext24,
-                label = "Play next",
+                label = "Play Next",
                 onClick = onPlayNext
             )
             TrackMenuItem(
                 icon = if (isLiked) YtmIcons.CheckCircle24 else YtmIcons.ThumbUpOutline,
-                label = if (isLiked) "Remove from Liked music" else "Add to Liked music",
+                label = if (isLiked) "Remove from Liked Music" else "Add to Liked Music",
                 onClick = {
                     onToggleLike()
                     onDismiss()
@@ -380,22 +405,23 @@ private fun TrackMenuBottomSheet(
             )
             TrackMenuItem(
                 icon = YtmIcons.PlaylistAdd24,
-                label = "Save to playlist",
+                label = "Save to Playlist",
                 onClick = onSaveToPlaylist
             )
             if (onRemoveFromPlaylist != null) {
                 TrackMenuItem(
                     icon = YtmIcons.CloseX24,
-                    label = "Remove from playlist",
+                    label = "Remove from Playlist",
+                    tint = colors.signalRed,
                     onClick = onRemoveFromPlaylist
                 )
             }
             TrackMenuItem(
                 icon = if (isDownloaded) YtmIcons.Downloaded24 else YtmIcons.Download24,
                 label = when {
-                    downloadProgress != null -> "Downloading ${(downloadProgress * 100).toInt().coerceIn(1, 99)}% (tap to cancel)"
-                    isDownloaded -> "Remove offline download"
-                    else -> "Save to phone (Music/KV Music)"
+                    downloadProgress != null -> "Downloading ${(downloadProgress * 100).toInt().coerceIn(1, 99)}% (Tap to Cancel)"
+                    isDownloaded -> "Remove Offline Download"
+                    else -> "Save to Device (Music/KV Music)"
                 },
                 onClick = onToggleDownload
             )
@@ -412,53 +438,68 @@ private fun TrackMenuBottomSheet(
 private fun TrackMenuItem(
     icon: ImageVector,
     label: String,
+    tint: Color? = null,
     onClick: () -> Unit
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+    val itemColor = tint ?: colors.labelPrimary
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
+            .heightIn(min = 50.dp)
+            .applePointerHover(RoundedCornerShape(8.dp))
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = YtmWhite,
-            modifier = Modifier.size(24.dp)
+            tint = itemColor,
+            modifier = Modifier.size(22.dp)
         )
-        Spacer(modifier = Modifier.width(24.dp))
+        Spacer(modifier = Modifier.width(18.dp))
         Text(
             text = label,
-            style = YtmTitle02,
-            color = YtmWhite,
+            style = type.body,
+            color = itemColor,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
 }
 
+/**
+ * Responsive Apple Music artwork card.
+ * Pass `Modifier.fillMaxWidth()` in multi-column grids, or omit width for horizontal carousels (defaults to 156dp).
+ */
 @Composable
 fun TrackCardSquare(
     track: Track,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier.width(156.dp)
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
     val currentTrack by PlayerManager.currentTrack.collectAsState()
     val isPlayerPlaying by PlayerManager.isPlaying.collectAsState()
     val isCurrentPlaying = currentTrack?.id == track.id && isPlayerPlaying
 
     Column(
         modifier = modifier
-            .width(148.dp)
+            .applePointerHover(RoundedCornerShape(14.dp))
             .clickable { onClick() }
+            .padding(4.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(148.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(YtmGrey12),
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.bgTertiary)
+                .border(0.5.dp, colors.separator, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             AsyncImage(
@@ -471,25 +512,26 @@ fun TrackCardSquare(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(YtmBlackAt50),
+                        .background(Color(0x88000000)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = YtmIcons.WaveformMusic18,
                         contentDescription = "Playing",
-                        tint = YtmWhite,
-                        modifier = Modifier.size(24.dp)
+                        tint = MediaControlWhite,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = track.title,
-            style = YtmTitle02,
-            color = YtmWhite,
+            style = type.subhead,
+            fontWeight = FontWeight.SemiBold,
+            color = if (currentTrack?.id == track.id) colors.accent else colors.labelPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -498,9 +540,9 @@ fun TrackCardSquare(
 
         Text(
             text = track.artist,
-            style = YtmSubtitle01,
-            color = YtmWhite67,
-            maxLines = 2,
+            style = type.footnote,
+            color = colors.labelSecondary,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }

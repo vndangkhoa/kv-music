@@ -29,9 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kvmusic.app.ui.theme.SoundCloudNeonOrange
-import com.kvmusic.app.ui.theme.SoundCloudOrangeGradientEnd
-import com.kvmusic.app.ui.theme.WaveformInactiveDark
+import com.kvmusic.app.ui.theme.AppleTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -72,6 +70,8 @@ fun SoundCloudWaveform(
 ) {
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
+    val accentColor = AppleTheme.colors.accent
+    val inactiveWaveformColor = AppleTheme.colors.separator
     // External scope for the hold-timer: awaitEachGesture's restricted scope
     // forbids launching coroutines directly.
     val gestureScope = rememberCoroutineScope()
@@ -237,7 +237,7 @@ fun SoundCloudWaveform(
             val activeCutoffX = width * activeFraction
 
             val activeBrush = Brush.verticalGradient(
-                colors = listOf(SoundCloudNeonOrange, SoundCloudOrangeGradientEnd)
+                colors = listOf(accentColor, accentColor.copy(alpha = 0.8f))
             )
 
             amplitudes.forEachIndexed { index, amplitude ->
@@ -256,7 +256,7 @@ fun SoundCloudWaveform(
                     )
                 } else {
                     drawRoundRect(
-                        color = if (isScrubbing) WaveformInactiveDark.copy(alpha = 0.7f) else WaveformInactiveDark,
+                        color = if (isScrubbing) inactiveWaveformColor.copy(alpha = 0.7f) else inactiveWaveformColor,
                         topLeft = Offset(x = left, y = top),
                         size = Size(width = barWidth, height = barHeight),
                         cornerRadius = CornerRadius(barWidth / 2, barWidth / 2)
@@ -274,7 +274,7 @@ fun SoundCloudWaveform(
                     strokeWidth = 4.dp.toPx()
                 )
                 drawCircle(
-                    color = SoundCloudNeonOrange,
+                    color = accentColor,
                     radius = 9.dp.toPx(),
                     center = Offset(x = cursorX, y = canvasHeight / 2f)
                 )

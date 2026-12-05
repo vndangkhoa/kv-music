@@ -11,19 +11,45 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,13 +61,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kvmusic.app.data.model.AlbumHit
 import com.kvmusic.app.data.model.ArtistHit
@@ -50,10 +74,16 @@ import com.kvmusic.app.data.model.Track
 import com.kvmusic.app.data.repository.MusicRepository
 import com.kvmusic.app.player.AudioCacheManager
 import com.kvmusic.app.player.PlayerManager
+import com.kvmusic.app.ui.components.AppleFilterChip
+import com.kvmusic.app.ui.components.AppleGroupCard
+import com.kvmusic.app.ui.components.AppleSectionHeader
 import com.kvmusic.app.ui.components.TrackCardSquare
 import com.kvmusic.app.ui.components.TrackListItem
 import com.kvmusic.app.ui.components.YtmIcons
-import com.kvmusic.app.ui.theme.*
+import com.kvmusic.app.ui.components.applePointerHover
+import com.kvmusic.app.ui.theme.AppleTheme
+import com.kvmusic.app.ui.theme.LocalAdaptiveLayout
+import com.kvmusic.app.ui.theme.WindowTier
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,16 +95,16 @@ private data class ExploreMoodTile(
 )
 
 private val exploreMoodTiles = listOf(
-    ExploreMoodTile("Energize", "Energize music", Color(0xFFFF0034)),
-    ExploreMoodTile("Relax", "Relax chill music", Color(0xFF3EA6FF)),
-    ExploreMoodTile("Workout", "Workout gym hits", Color(0xFF3A923F)),
-    ExploreMoodTile("Commute", "Commute drive mix", Color(0xFFFFB300)),
-    ExploreMoodTile("Focus", "Focus study lofi", Color(0xFFAB47BC)),
-    ExploreMoodTile("V-Pop", "V-Pop Hits", Color(0xFFFF4E45)),
-    ExploreMoodTile("Hip-Hop", "Hip Hop Rap", Color(0xFFFF7043)),
-    ExploreMoodTile("Dance & EDM", "EDM Dance", Color(0xFF26A69A)),
-    ExploreMoodTile("R&B", "R&B Soul", Color(0xFFEC407A)),
-    ExploreMoodTile("Romance", "Romantic love songs", Color(0xFF5C6BC0))
+    ExploreMoodTile("Energize", "Energize music", Color(0xFFD93E00)),
+    ExploreMoodTile("Relax", "Relax chill music", Color(0xFF0A84FF)),
+    ExploreMoodTile("Workout", "Workout gym hits", Color(0xFF30D158)),
+    ExploreMoodTile("Commute", "Commute drive mix", Color(0xFFFF9F0A)),
+    ExploreMoodTile("Focus", "Focus study lofi", Color(0xFFBF5AF2)),
+    ExploreMoodTile("V-Pop", "V-Pop Hits", Color(0xFFFF453A)),
+    ExploreMoodTile("Hip-Hop", "Hip Hop Rap", Color(0xFFFF6422)),
+    ExploreMoodTile("Dance & EDM", "EDM Dance", Color(0xFF32ADE6)),
+    ExploreMoodTile("R&B", "R&B Soul", Color(0xFFFF375F)),
+    ExploreMoodTile("Romance", "Romantic love songs", Color(0xFF5E5CE6))
 )
 
 private data class ExploreRegionOption(
@@ -98,9 +128,15 @@ fun SearchScreen(
     onArtistClick: (name: String, avatarUrl: String, subtitle: String) -> Unit = { _, _, _ -> },
     onAlbumClick: (id: String, title: String, coverUrl: String, subtitle: String) -> Unit = { _, _, _, _ -> },
     onPlaylistClick: (id: String, title: String, coverUrl: String, subtitle: String) -> Unit = { _, _, _, _ -> },
+    topContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+    val layout = LocalAdaptiveLayout.current
+    val hPad = layout.horizontalPadding
+
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
@@ -264,71 +300,71 @@ fun SearchScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(YtmPureBlack)
+            .background(colors.bgPrimary)
     ) {
         if (!showingSearchMode) {
-            // EXPLORE / BROWSE STATE
             LazyColumn(
                 state = exploreListState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 28.dp)
+                contentPadding = PaddingValues(
+                    top = topContentPadding,
+                    bottom = layout.bottomContentOverlayPadding
+                ),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // 0: Explore Top Header + Rounded Search Trigger
+                // 0: Explore Top Header + Apple Search Pill
                 item {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .widthIn(max = layout.maxReadableWidth)
+                            .then(if (!layout.useDesktopTopBar) Modifier.statusBarsPadding() else Modifier)
+                            .padding(horizontal = hPad, vertical = 12.dp)
                     ) {
                         Text(
                             text = "Explore",
-                            style = TextStyle(
-                                fontFamily = YouTubeSansFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 24.sp,
-                                letterSpacing = (-0.04).em,
-                                color = YtmWhite
-                            )
+                            style = type.largeTitle,
+                            color = colors.labelPrimary
                         )
 
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        // Rounded search bar trigger (height = 44.dp, RoundedCornerShape(22.dp), YtmGrey10)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(YtmGrey10)
-                                .border(1.dp, YtmWhite08, RoundedCornerShape(22.dp))
+                                .widthIn(max = 680.dp)
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(colors.bgTertiary)
+                                .border(0.5.dp, colors.separator, RoundedCornerShape(14.dp))
+                                .applePointerHover(RoundedCornerShape(14.dp))
                                 .clickable { isSearchActive = true }
-                                .padding(horizontal = 14.dp),
+                                .padding(horizontal = 14.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = YtmIcons.SearchOutline,
                                 contentDescription = "Search",
-                                tint = YtmWhite,
+                                tint = colors.labelSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Search songs, artists, podcasts",
-                                fontSize = 14.sp,
-                                color = YtmWhite67,
+                                text = "Artists, songs, albums, and more",
+                                style = type.callout,
+                                color = colors.labelTertiary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
                             IconButton(
                                 onClick = { startVoiceSearch() },
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(40.dp)
                             ) {
                                 Icon(
                                     imageVector = YtmIcons.Mic24,
                                     contentDescription = "Voice search",
-                                    tint = YtmWhite,
+                                    tint = colors.accent,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -336,72 +372,70 @@ fun SearchScreen(
                     }
                 }
 
-                // 1: Top 3 YTM navigation buttons (music_navigation_button, height = 56.dp, RoundedCornerShape(6.dp), YtmGrey10)
+                // 1: Quick Navigation Shortcut Buttons
                 item {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .widthIn(max = layout.maxReadableWidth)
+                            .padding(horizontal = hPad, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        YtmExploreNavButton(
-                            label = "New releases",
+                        ExploreQuickActionCard(
+                            label = "New Releases",
                             icon = YtmIcons.Album24,
-                            onClick = {
-                                coroutineScope.launch {
-                                    exploreListState.animateScrollToItem(4)
-                                }
-                            },
+                            onClick = { coroutineScope.launch { exploreListState.animateScrollToItem(4) } },
                             modifier = Modifier.weight(1f)
                         )
-                        YtmExploreNavButton(
+                        ExploreQuickActionCard(
                             label = "Charts",
                             icon = YtmIcons.Spark24,
                             onClick = {
                                 coroutineScope.launch {
-                                    exploreListState.animateScrollToItem(
-                                        if (preSearchSongs.isNotEmpty()) 6 else 5
-                                    )
+                                    exploreListState.animateScrollToItem(if (preSearchSongs.isNotEmpty()) 6 else 5)
                                 }
                             },
                             modifier = Modifier.weight(1f)
                         )
-                        YtmExploreNavButton(
-                            label = "Moods & genres",
+                        ExploreQuickActionCard(
+                            label = "Moods",
                             icon = YtmIcons.Mix24,
-                            onClick = {
-                                coroutineScope.launch {
-                                    exploreListState.animateScrollToItem(5)
-                                }
-                            },
+                            onClick = { coroutineScope.launch { exploreListState.animateScrollToItem(5) } },
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
 
-                // 2: Region filter chips (VN, US, KR, JP, GB)
+                // 2: Region Filter Chips
                 item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = layout.maxReadableWidth)
                     ) {
-                        items(exploreRegions) { region ->
-                            SearchFilterChip(
-                                label = region.code,
-                                isSelected = selectedRegion.code == region.code,
-                                onClick = { selectedRegion = region }
-                            )
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = hPad, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(exploreRegions) { region ->
+                                AppleFilterChip(
+                                    label = region.code,
+                                    selected = selectedRegion.code == region.code,
+                                    onClick = { selectedRegion = region }
+                                )
+                            }
                         }
                     }
                 }
 
-                // 3: Recent searches list (with CloseX24 and "Clear")
+                // 3: Recent Searches
                 item {
                     if (recentSearches.isNotEmpty()) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .widthIn(max = layout.maxReadableWidth)
+                                .padding(horizontal = hPad, vertical = 6.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -409,63 +443,71 @@ fun SearchScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Recent searches",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = YtmWhite67
+                                    text = "RECENT SEARCHES",
+                                    style = type.caption2,
+                                    color = colors.labelTertiary
                                 )
                                 Text(
                                     text = "Clear",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = YtmWhite,
+                                    style = type.footnote,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.accent,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
+                                        .clip(RoundedCornerShape(8.dp))
                                         .clickable { recentSearches = emptyList() }
-                                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
 
-                            recentSearches.forEach { itemQuery ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(44.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .clickable {
-                                            isSearchActive = true
-                                            query = itemQuery
-                                            performSearch(itemQuery, dismissKeyboard = true, saveRecent = true)
-                                        }
-                                        .padding(horizontal = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = YtmIcons.SearchOutline,
-                                        contentDescription = null,
-                                        tint = YtmWhite67,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(14.dp))
-                                    Text(
-                                        text = itemQuery,
-                                        fontSize = 14.sp,
-                                        color = YtmWhite,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    IconButton(
-                                        onClick = { recentSearches = recentSearches - itemQuery },
-                                        modifier = Modifier.size(36.dp)
+                            AppleGroupCard {
+                                recentSearches.forEachIndexed { idx, itemQuery ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .applePointerHover(RoundedCornerShape(0.dp))
+                                            .clickable {
+                                                isSearchActive = true
+                                                query = itemQuery
+                                                performSearch(itemQuery, dismissKeyboard = true, saveRecent = true)
+                                            }
+                                            .padding(start = 14.dp, end = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
-                                            imageVector = YtmIcons.CloseX24,
-                                            contentDescription = "Remove search",
-                                            tint = YtmWhite67,
+                                            imageVector = YtmIcons.SearchOutline,
+                                            contentDescription = null,
+                                            tint = colors.labelTertiary,
                                             modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(
+                                            text = itemQuery,
+                                            style = type.body,
+                                            color = colors.labelPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        IconButton(
+                                            onClick = { recentSearches = recentSearches - itemQuery },
+                                            modifier = Modifier.size(44.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = YtmIcons.CloseX24,
+                                                contentDescription = "Remove search",
+                                                tint = colors.labelTertiary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                    if (idx < recentSearches.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(start = 44.dp),
+                                            thickness = 0.5.dp,
+                                            color = colors.separator
                                         )
                                     }
                                 }
@@ -474,240 +516,351 @@ fun SearchScreen(
                     }
                 }
 
-                // 4: "New albums & singles" horizontal LazyRow of TrackCardSquare
+                // 4: New Albums & Singles
                 item {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = "New albums & singles",
-                        style = YtmDisplay02,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = layout.maxReadableWidth)
+                    ) {
+                        Column {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            AppleSectionHeader(
+                                title = "New Albums & Singles",
+                                modifier = Modifier.padding(horizontal = hPad, vertical = 10.dp)
+                            )
 
-                    if (isExploreLoading && preSearchAlbums.isEmpty() && preSearchNewReleases.isEmpty()) {
+                            val albumTracks = remember(preSearchAlbums, preSearchNewReleases) {
+                                if (preSearchAlbums.isNotEmpty()) {
+                                    preSearchAlbums.map { album ->
+                                        Track(
+                                            id = album.id,
+                                            title = album.title,
+                                            artist = if (album.year.isNotBlank()) "Album • ${album.artist}" else album.artist,
+                                            coverUrl = album.coverUrl
+                                        ) to album
+                                    }
+                                } else {
+                                    preSearchNewReleases.map { it to null }
+                                }
+                            }
+
+                            if (isExploreLoading && albumTracks.isEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(160.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = colors.accent,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            } else if (layout.tier == WindowTier.COMPACT) {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = hPad),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    items(albumTracks) { (track, album) ->
+                                        TrackCardSquare(
+                                            track = track,
+                                            onClick = {
+                                                if (album != null) {
+                                                    onAlbumClick(album.id, album.title, album.coverUrl, album.artist)
+                                                } else {
+                                                    PlayerManager.playTrack(track, preSearchNewReleases)
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            } else {
+                                val cols = layout.gridColumns
+                                val rows = remember(albumTracks, cols) { albumTracks.take(cols * 2).chunked(cols) }
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = hPad),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    rows.forEach { rowItems ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            rowItems.forEach { (track, album) ->
+                                                TrackCardSquare(
+                                                    track = track,
+                                                    onClick = {
+                                                        if (album != null) {
+                                                            onAlbumClick(album.id, album.title, album.coverUrl, album.artist)
+                                                        } else {
+                                                            PlayerManager.playTrack(track, preSearchNewReleases)
+                                                        }
+                                                    },
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                            repeat((cols - rowItems.size).coerceAtLeast(0)) {
+                                                Spacer(modifier = Modifier.weight(1f))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 5: Moods & Genres Grid
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = layout.maxReadableWidth)
+                    ) {
+                        Column {
+                            Spacer(modifier = Modifier.height(22.dp))
+                            AppleSectionHeader(
+                                title = "Moods & Genres",
+                                modifier = Modifier.padding(horizontal = hPad, vertical = 10.dp)
+                            )
+
+                            val cols = layout.moodGridColumns
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = hPad),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                exploreMoodTiles.chunked(cols).forEach { rowTiles ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        rowTiles.forEach { tile ->
+                                            Surface(
+                                                onClick = {
+                                                    isSearchActive = true
+                                                    query = tile.label
+                                                    activeFilterTab = "All"
+                                                    performSearch(tile.query, dismissKeyboard = true, saveRecent = true)
+                                                },
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = colors.bgSecondary,
+                                                border = BorderStroke(0.5.dp, colors.separator),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .heightIn(min = 52.dp)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .width(6.dp)
+                                                            .height(52.dp)
+                                                            .background(tile.stripeColor)
+                                                    )
+                                                    Text(
+                                                        text = tile.label,
+                                                        style = type.subhead,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = colors.labelPrimary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.padding(horizontal = 12.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        repeat((cols - rowTiles.size).coerceAtLeast(0)) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 6: Trending in Region
+                if (preSearchSongs.isNotEmpty()) {
+                    item {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(160.dp),
-                            contentAlignment = Alignment.Center
+                                .widthIn(max = layout.maxReadableWidth)
                         ) {
-                            CircularProgressIndicator(
-                                color = YtmWhite,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    } else if (preSearchAlbums.isNotEmpty()) {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(preSearchAlbums) { album ->
-                                TrackCardSquare(
-                                    track = Track(
-                                        id = album.id,
-                                        title = album.title,
-                                        artist = if (album.year.isNotBlank()) "Album • ${album.artist}" else album.artist,
-                                        coverUrl = album.coverUrl
-                                    ),
-                                    onClick = {
-                                        onAlbumClick(album.id, album.title, album.coverUrl, album.artist)
-                                    }
+                            Column {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                AppleSectionHeader(
+                                    title = "Trending in ${selectedRegion.code}",
+                                    modifier = Modifier.padding(horizontal = hPad, vertical = 10.dp)
                                 )
-                            }
-                        }
-                    } else if (preSearchNewReleases.isNotEmpty()) {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(preSearchNewReleases) { track ->
-                                TrackCardSquare(
-                                    track = track,
-                                    onClick = { PlayerManager.playTrack(track, preSearchNewReleases) }
-                                )
-                            }
-                        }
-                    }
-                }
 
-                // 5: "Moods & genres" 2-column grid of 48.dp-tall YtmGrey10 cards with 6.dp colored left stripe
-                item {
-                    Spacer(modifier = Modifier.height(22.dp))
-                    Text(
-                        text = "Moods & genres",
-                        style = YtmDisplay02,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        exploreMoodTiles.chunked(2).forEach { pair ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                pair.forEach { tile ->
-                                    Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(YtmGrey10)
-                                            .clickable {
-                                                isSearchActive = true
-                                                query = tile.label
-                                                activeFilterTab = "All"
-                                                performSearch(tile.query, dismissKeyboard = true, saveRecent = true)
-                                            },
-                                        verticalAlignment = Alignment.CenterVertically
+                                val trendingSlice = preSearchSongs.take(16)
+                                if (layout.chartColumns == 1) {
+                                    AppleGroupCard(
+                                        modifier = Modifier.padding(horizontal = hPad)
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(6.dp)
-                                                .fillMaxHeight()
-                                                .background(tile.stripeColor)
-                                        )
-                                        Text(
-                                            text = tile.label,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = YtmWhite,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.padding(horizontal = 12.dp)
-                                        )
+                                        trendingSlice.forEachIndexed { index, track ->
+                                            TrackListItem(
+                                                track = track,
+                                                rankNumber = index + 1,
+                                                onTrackClick = { PlayerManager.playTrack(track, trendingSlice) },
+                                                isLiked = likedIds.contains(track.id),
+                                                onLikeClick = { PlayerManager.toggleLike(track.id) }
+                                            )
+                                            if (index < trendingSlice.lastIndex) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(start = 96.dp, end = 12.dp),
+                                                    thickness = 0.5.dp,
+                                                    color = colors.separator
+                                                )
+                                            }
+                                        }
                                     }
-                                }
-                                if (pair.size == 1) {
-                                    Spacer(modifier = Modifier.weight(1f))
+                                } else {
+                                    val pairs = remember(trendingSlice) { trendingSlice.chunked(2) }
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = hPad),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        pairs.forEachIndexed { rowIdx, pair ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                pair.forEachIndexed { colIdx, track ->
+                                                    val rank = rowIdx * 2 + colIdx + 1
+                                                    AppleGroupCard(
+                                                        modifier = Modifier.weight(1f),
+                                                        shape = RoundedCornerShape(14.dp)
+                                                    ) {
+                                                        TrackListItem(
+                                                            track = track,
+                                                            rankNumber = rank,
+                                                            onTrackClick = { PlayerManager.playTrack(track, trendingSlice) },
+                                                            isLiked = likedIds.contains(track.id),
+                                                            onLikeClick = { PlayerManager.toggleLike(track.id) }
+                                                        )
+                                                    }
+                                                }
+                                                if (pair.size == 1) {
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
-                }
-
-                // 6: "Trending in ${region}" ranked TrackListItem rows
-                if (preSearchSongs.isNotEmpty()) {
-                    item {
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Text(
-                            text = "Trending in ${selectedRegion.code}",
-                            style = YtmDisplay02,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                    }
-
-                    val trendingSlice = preSearchSongs.take(15)
-                    itemsIndexed(trendingSlice) { index, track ->
-                        TrackListItem(
-                            track = track,
-                            rankNumber = index + 1,
-                            onTrackClick = { PlayerManager.playTrack(track, trendingSlice) },
-                            isLiked = likedIds.contains(track.id),
-                            onLikeClick = { PlayerManager.toggleLike(track.id) }
-                        )
                     }
                 }
             }
         } else {
-            // ACTIVE SEARCH STATE (search_toolbar_view_v2)
+            // ACTIVE SEARCH STATE
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(YtmGrey12)
-                    .statusBarsPadding()
+                    .background(colors.bgSecondary)
+                    .then(if (!layout.useDesktopTopBar) Modifier.statusBarsPadding() else Modifier)
+                    .padding(top = topContentPadding)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
-                        .padding(horizontal = 4.dp),
+                        .heightIn(min = 58.dp)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = { exitActiveSearch() },
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
                             imageVector = YtmIcons.ArrowLeft24,
                             contentDescription = "Back",
-                            tint = YtmWhite,
-                            modifier = Modifier.size(24.dp)
+                            tint = colors.accent,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
 
-                    Box(
+                    Row(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 4.dp),
-                        contentAlignment = Alignment.CenterStart
+                            .heightIn(min = 42.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.bgTertiary)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (query.isEmpty()) {
-                            Text(
-                                text = "Search songs, artists, podcasts",
-                                fontSize = 18.sp,
-                                color = YtmWhite67,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (query.isEmpty()) {
+                                Text(
+                                    text = "Artists, songs, albums...",
+                                    style = type.body,
+                                    color = colors.labelTertiary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            BasicTextField(
+                                value = query,
+                                onValueChange = { next ->
+                                    query = next
+                                    val trimmed = next.trim()
+                                    if (trimmed.length >= 2) {
+                                        performSearch(next, dismissKeyboard = false, saveRecent = false, debounceMs = 350L)
+                                    } else {
+                                        searchJob?.cancel()
+                                        isLoading = false
+                                        if (trimmed.isEmpty()) {
+                                            songs = emptyList()
+                                            albums = emptyList()
+                                            playlists = emptyList()
+                                            artists = emptyList()
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                textStyle = type.body.copy(color = colors.labelPrimary),
+                                cursorBrush = SolidColor(colors.accent),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(
+                                    onSearch = { performSearch(query, dismissKeyboard = true, saveRecent = true) }
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(focusRequester)
                             )
                         }
-                        BasicTextField(
-                            value = query,
-                            onValueChange = { next ->
-                                query = next
-                                val trimmed = next.trim()
-                                if (trimmed.length >= 2) {
-                                    performSearch(next, dismissKeyboard = false, saveRecent = false, debounceMs = 350L)
-                                } else {
+                        if (query.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
                                     searchJob?.cancel()
                                     isLoading = false
-                                    if (trimmed.isEmpty()) {
-                                        songs = emptyList()
-                                        albums = emptyList()
-                                        playlists = emptyList()
-                                        artists = emptyList()
-                                    }
-                                }
-                            },
-                            singleLine = true,
-                            textStyle = TextStyle(
-                                fontSize = 18.sp,
-                                color = YtmWhite
-                            ),
-                            cursorBrush = SolidColor(YtmWhite),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(
-                                onSearch = { performSearch(query, dismissKeyboard = true, saveRecent = true) }
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester)
-                        )
-                    }
-
-                    if (query.isNotEmpty()) {
-                        IconButton(
-                            onClick = {
-                                searchJob?.cancel()
-                                isLoading = false
-                                query = ""
-                                songs = emptyList()
-                                albums = emptyList()
-                                playlists = emptyList()
-                                artists = emptyList()
-                            },
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Icon(
-                                imageVector = YtmIcons.CloseX24,
-                                contentDescription = "Clear search",
-                                tint = YtmWhite,
-                                modifier = Modifier.size(24.dp)
-                            )
+                                    query = ""
+                                    songs = emptyList()
+                                    albums = emptyList()
+                                    playlists = emptyList()
+                                    artists = emptyList()
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = YtmIcons.CloseX24,
+                                    contentDescription = "Clear search",
+                                    tint = colors.labelSecondary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
 
@@ -718,24 +871,24 @@ fun SearchScreen(
                         Icon(
                             imageVector = YtmIcons.Mic24,
                             contentDescription = "Voice search",
-                            tint = YtmWhite,
-                            modifier = Modifier.size(24.dp)
+                            tint = colors.accent,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
 
-                HorizontalDivider(thickness = 1.dp, color = YtmWhite10)
+                HorizontalDivider(thickness = 0.5.dp, color = colors.separator)
             }
 
             if (query.isNotEmpty()) {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = hPad, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(searchFilterTabs) { tab ->
-                        SearchFilterChip(
+                        AppleFilterChip(
                             label = tab,
-                            isSelected = activeFilterTab == tab,
+                            selected = activeFilterTab == tab,
                             onClick = { activeFilterTab = tab }
                         )
                     }
@@ -743,59 +896,71 @@ fun SearchScreen(
             }
 
             if (query.isEmpty()) {
-                // Active empty-query suggestions / recent search list
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    contentPadding = PaddingValues(
+                        horizontal = hPad,
+                        vertical = 12.dp
+                    )
                 ) {
-                    items(recentSearches) { itemQuery ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clickable {
-                                    query = itemQuery
-                                    performSearch(itemQuery, dismissKeyboard = true, saveRecent = true)
+                    if (recentSearches.isNotEmpty()) {
+                        item {
+                            AppleGroupCard {
+                                recentSearches.forEachIndexed { idx, itemQuery ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 50.dp)
+                                            .clickable {
+                                                query = itemQuery
+                                                performSearch(itemQuery, dismissKeyboard = true, saveRecent = true)
+                                            }
+                                            .padding(start = 14.dp, end = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = YtmIcons.SearchOutline,
+                                            contentDescription = null,
+                                            tint = colors.labelTertiary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(
+                                            text = itemQuery,
+                                            style = type.body,
+                                            color = colors.labelPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        IconButton(
+                                            onClick = { recentSearches = recentSearches - itemQuery },
+                                            modifier = Modifier.size(44.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = YtmIcons.CloseX24,
+                                                contentDescription = "Remove",
+                                                tint = colors.labelTertiary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                    if (idx < recentSearches.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(start = 44.dp),
+                                            thickness = 0.5.dp,
+                                            color = colors.separator
+                                        )
+                                    }
                                 }
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = YtmIcons.SearchOutline,
-                                contentDescription = null,
-                                tint = YtmWhite67,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                text = itemQuery,
-                                fontSize = 15.sp,
-                                color = YtmWhite,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(
-                                onClick = { recentSearches = recentSearches - itemQuery },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = YtmIcons.CloseX24,
-                                    contentDescription = "Remove",
-                                    tint = YtmWhite67,
-                                    modifier = Modifier.size(18.dp)
-                                )
                             }
                         }
                     }
                 }
             } else if (isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
-                        color = YtmWhite,
+                        color = colors.accent,
                         strokeWidth = 2.5.dp,
                         modifier = Modifier.size(32.dp)
                     )
@@ -815,181 +980,274 @@ fun SearchScreen(
                     ) {
                         Text(
                             text = "No results found for \"$query\"",
-                            style = YtmSubtitle01
+                            style = type.body,
+                            color = colors.labelSecondary
                         )
                     }
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 28.dp)
+                        contentPadding = PaddingValues(bottom = layout.bottomContentOverlayPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Circular artist rows
                         if (showArtists) {
                             item {
-                                Text(
-                                    text = "Artists",
-                                    style = YtmDisplay02,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                                )
-                            }
-                            items(if (activeFilterTab == "All") artists.take(3) else artists) { artist ->
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable {
-                                            onArtistClick(artist.name, artist.displayPhoto, artist.displayFollowers)
-                                        }
-                                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .widthIn(max = layout.maxReadableWidth)
+                                        .padding(horizontal = hPad, vertical = 8.dp)
                                 ) {
-                                    AsyncImage(
-                                        model = artist.displayPhoto,
-                                        contentDescription = artist.name,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(52.dp)
-                                            .clip(CircleShape)
-                                            .background(YtmGrey10)
+                                    Text(
+                                        text = "Artists",
+                                        style = type.title2,
+                                        color = colors.labelPrimary,
+                                        modifier = Modifier.padding(vertical = 8.dp)
                                     )
-                                    Spacer(modifier = Modifier.width(14.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = artist.name,
-                                            style = YtmTitle02,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = "Artist • ${artist.displayFollowers}",
-                                            style = YtmSubtitle01,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Icon(
-                                        imageVector = YtmIcons.ChevronRight24,
-                                        contentDescription = null,
-                                        tint = YtmWhite67,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Songs / Videos using YTM TrackListItem (music_two_column_item)
-                        if (showSongs) {
-                            item {
-                                Text(
-                                    text = if (activeFilterTab == "Videos") "Videos" else "Songs",
-                                    style = YtmDisplay02,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                                )
-                            }
-                            items(songs) { track ->
-                                TrackListItem(
-                                    track = track,
-                                    onTrackClick = { PlayerManager.playTrack(track, songs) },
-                                    isLiked = likedIds.contains(track.id),
-                                    onLikeClick = { PlayerManager.toggleLike(track.id) }
-                                )
-                            }
-                        }
-
-                        // Albums
-                        if (showAlbums) {
-                            item {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Albums",
-                                    style = YtmDisplay02,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                                )
-                            }
-                            if (activeFilterTab == "Albums") {
-                                items(albums) { album ->
-                                    ExploreMediaListRow(
-                                        title = album.title,
-                                        subtitle = if (album.year.isNotBlank()) "Album • ${album.artist} • ${album.year}" else "Album • ${album.artist}",
-                                        coverUrl = album.coverUrl,
-                                        onClick = {
-                                            onAlbumClick(album.id, album.title, album.coverUrl, album.artist)
-                                        }
-                                    )
-                                }
-                            } else {
-                                item {
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        items(albums) { album ->
-                                            TrackCardSquare(
-                                                track = Track(
-                                                    id = album.id,
-                                                    title = album.title,
-                                                    artist = album.artist,
-                                                    coverUrl = album.coverUrl
-                                                ),
-                                                onClick = {
-                                                    onAlbumClick(album.id, album.title, album.coverUrl, album.artist)
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Playlists
-                        if (showPlaylists) {
-                            item {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Playlists",
-                                    style = YtmDisplay02,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                                )
-                            }
-                            if (activeFilterTab == "Playlists") {
-                                items(playlists) { playlist ->
-                                    ExploreMediaListRow(
-                                        title = playlist.title,
-                                        subtitle = if (playlist.author.isNotBlank()) "Playlist • ${playlist.author}" else "Playlist",
-                                        coverUrl = playlist.coverUrl,
-                                        onClick = {
-                                            onPlaylistClick(
-                                                playlist.id,
-                                                playlist.title,
-                                                playlist.coverUrl,
-                                                playlist.author.ifBlank { "Playlist" }
-                                            )
-                                        }
-                                    )
-                                }
-                            } else {
-                                item {
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        items(playlists) { playlist ->
-                                            TrackCardSquare(
-                                                track = Track(
-                                                    id = playlist.id,
-                                                    title = playlist.title,
-                                                    artist = playlist.author.ifBlank { "Playlist" },
-                                                    coverUrl = playlist.coverUrl
-                                                ),
-                                                onClick = {
-                                                    onPlaylistClick(
-                                                        playlist.id,
-                                                        playlist.title,
-                                                        playlist.coverUrl,
-                                                        playlist.author.ifBlank { "Playlist" }
+                                    val visibleArtists = if (activeFilterTab == "All") artists.take(4) else artists
+                                    AppleGroupCard {
+                                        visibleArtists.forEachIndexed { idx, artist ->
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .applePointerHover(RoundedCornerShape(0.dp))
+                                                    .clickable {
+                                                        onArtistClick(artist.name, artist.displayPhoto, artist.displayFollowers)
+                                                    }
+                                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                AsyncImage(
+                                                    model = artist.displayPhoto,
+                                                    contentDescription = artist.name,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier
+                                                        .size(52.dp)
+                                                        .clip(CircleShape)
+                                                        .background(colors.bgTertiary)
+                                                )
+                                                Spacer(modifier = Modifier.width(14.dp))
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = artist.name,
+                                                        style = type.callout,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = colors.labelPrimary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    Text(
+                                                        text = "Artist • ${artist.displayFollowers}",
+                                                        style = type.footnote,
+                                                        color = colors.labelSecondary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
+                                                Icon(
+                                                    imageVector = YtmIcons.ChevronRight24,
+                                                    contentDescription = null,
+                                                    tint = colors.labelTertiary,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
+                                            if (idx < visibleArtists.lastIndex) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(start = 80.dp),
+                                                    thickness = 0.5.dp,
+                                                    color = colors.separator
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (showSongs) {
+                            item {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .widthIn(max = layout.maxReadableWidth)
+                                        .padding(horizontal = hPad, vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = if (activeFilterTab == "Videos") "Videos" else "Songs",
+                                        style = type.title2,
+                                        color = colors.labelPrimary,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                    AppleGroupCard {
+                                        songs.forEachIndexed { idx, track ->
+                                            TrackListItem(
+                                                track = track,
+                                                onTrackClick = { PlayerManager.playTrack(track, songs) },
+                                                isLiked = likedIds.contains(track.id),
+                                                onLikeClick = { PlayerManager.toggleLike(track.id) }
                                             )
+                                            if (idx < songs.lastIndex) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(start = 76.dp, end = 12.dp),
+                                                    thickness = 0.5.dp,
+                                                    color = colors.separator
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (showAlbums) {
+                            item {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .widthIn(max = layout.maxReadableWidth)
+                                        .padding(vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = "Albums",
+                                        style = type.title2,
+                                        color = colors.labelPrimary,
+                                        modifier = Modifier.padding(horizontal = hPad, vertical = 8.dp)
+                                    )
+                                    if (activeFilterTab == "Albums" || layout.tier != WindowTier.COMPACT) {
+                                        val cols = if (layout.tier == WindowTier.COMPACT) 2 else layout.gridColumns
+                                        val rows = remember(albums, cols) { albums.chunked(cols) }
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = hPad),
+                                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                                        ) {
+                                            rows.forEach { rowAlbums ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    rowAlbums.forEach { album ->
+                                                        TrackCardSquare(
+                                                            track = Track(
+                                                                id = album.id,
+                                                                title = album.title,
+                                                                artist = album.artist,
+                                                                coverUrl = album.coverUrl
+                                                            ),
+                                                            onClick = {
+                                                                onAlbumClick(album.id, album.title, album.coverUrl, album.artist)
+                                                            },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                    repeat((cols - rowAlbums.size).coerceAtLeast(0)) {
+                                                        Spacer(modifier = Modifier.weight(1f))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        LazyRow(
+                                            contentPadding = PaddingValues(horizontal = hPad),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            items(albums) { album ->
+                                                TrackCardSquare(
+                                                    track = Track(
+                                                        id = album.id,
+                                                        title = album.title,
+                                                        artist = album.artist,
+                                                        coverUrl = album.coverUrl
+                                                    ),
+                                                    onClick = {
+                                                        onAlbumClick(album.id, album.title, album.coverUrl, album.artist)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (showPlaylists) {
+                            item {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .widthIn(max = layout.maxReadableWidth)
+                                        .padding(vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = "Playlists",
+                                        style = type.title2,
+                                        color = colors.labelPrimary,
+                                        modifier = Modifier.padding(horizontal = hPad, vertical = 8.dp)
+                                    )
+                                    if (activeFilterTab == "Playlists" || layout.tier != WindowTier.COMPACT) {
+                                        val cols = if (layout.tier == WindowTier.COMPACT) 2 else layout.gridColumns
+                                        val rows = remember(playlists, cols) { playlists.chunked(cols) }
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = hPad),
+                                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                                        ) {
+                                            rows.forEach { rowPlaylists ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    rowPlaylists.forEach { playlist ->
+                                                        TrackCardSquare(
+                                                            track = Track(
+                                                                id = playlist.id,
+                                                                title = playlist.title,
+                                                                artist = playlist.author.ifBlank { "Playlist" },
+                                                                coverUrl = playlist.coverUrl
+                                                            ),
+                                                            onClick = {
+                                                                onPlaylistClick(
+                                                                    playlist.id,
+                                                                    playlist.title,
+                                                                    playlist.coverUrl,
+                                                                    playlist.author.ifBlank { "Playlist" }
+                                                                )
+                                                            },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                    repeat((cols - rowPlaylists.size).coerceAtLeast(0)) {
+                                                        Spacer(modifier = Modifier.weight(1f))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        LazyRow(
+                                            contentPadding = PaddingValues(horizontal = hPad),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            items(playlists) { playlist ->
+                                                TrackCardSquare(
+                                                    track = Track(
+                                                        id = playlist.id,
+                                                        title = playlist.title,
+                                                        artist = playlist.author.ifBlank { "Playlist" },
+                                                        coverUrl = playlist.coverUrl
+                                                    ),
+                                                    onClick = {
+                                                        onPlaylistClick(
+                                                            playlist.id,
+                                                            playlist.title,
+                                                            playlist.coverUrl,
+                                                            playlist.author.ifBlank { "Playlist" }
+                                                        )
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1003,115 +1261,42 @@ fun SearchScreen(
 }
 
 @Composable
-private fun ExploreMediaListRow(
-    title: String,
-    subtitle: String,
-    coverUrl: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AsyncImage(
-            model = coverUrl,
-            contentDescription = title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(YtmGrey10)
-        )
-        Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = YtmTitle02,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = YtmSubtitle01,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Icon(
-            imageVector = YtmIcons.ChevronRight24,
-            contentDescription = null,
-            tint = YtmWhite67,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-@Composable
-private fun YtmExploreNavButton(
+private fun ExploreQuickActionCard(
     label: String,
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(6.dp),
-        color = YtmGrey10,
-        modifier = modifier.height(56.dp)
+        shape = RoundedCornerShape(14.dp),
+        color = colors.bgSecondary,
+        border = BorderStroke(0.5.dp, colors.separator),
+        modifier = modifier.heightIn(min = 56.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = YtmWhite,
-                modifier = Modifier.size(18.dp)
+                tint = colors.accent,
+                modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = label,
-                fontSize = 12.sp,
-                lineHeight = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = YtmWhite,
+                style = type.footnote,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.labelPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun SearchFilterChip(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        color = if (isSelected) YtmWhite else YtmWhite10,
-        border = if (isSelected) null else BorderStroke(1.dp, YtmWhite08),
-        modifier = Modifier.height(32.dp)
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 12.dp)
-        ) {
-            Text(
-                text = label,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (isSelected) YtmPureBlack else YtmWhite,
-                maxLines = 1
             )
         }
     }

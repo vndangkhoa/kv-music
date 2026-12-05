@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- YouTube Music 9.46.51 Color Tokens -->
-    <color name="ytm_black">#000000</color>
-    <color name="ytm_black_4">#030303</color>
-    <color name="ytm_grey_13">#131313</color>
-    <color name="ytm_grey_12">#1D1D1D</color>
-    <color name="ytm_grey_11">#232323</color>
-    <color name="ytm_grey_10">#282828</color>
-    <color name="ytm_red_accent">#FF0034</color>
-    <color name="ytm_white">#FFFFFE</color>
-    <color name="ytm_white_67">#AAFFFFFF</color>
+    <!-- KV Music Semantic Apple HIG Color Tokens -->
+    <color name="kv_bg_primary_light">#F5F5F7</color>
+    <color name="kv_bg_secondary_light">#FFFFFF</color>
+    <color name="kv_bg_primary_dark">#0A0A0C</color>
+    <color name="kv_bg_secondary_dark">#161619</color>
+    <color name="kv_accent_light">#C83800</color>
+    <color name="kv_accent_dark">#FF6422</color>
+    <color name="kv_accent_button">#D93E00</color>
 </resources>

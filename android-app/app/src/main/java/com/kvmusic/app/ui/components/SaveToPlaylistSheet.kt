@@ -1,8 +1,10 @@
 package com.kvmusic.app.ui.components
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +25,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -37,21 +41,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kvmusic.app.data.model.Track
 import com.kvmusic.app.data.repository.PlaylistManager
 import com.kvmusic.app.player.PlayerManager
-import com.kvmusic.app.ui.theme.YouTubeSansFontFamily
-import com.kvmusic.app.ui.theme.YtmBlue02
-import com.kvmusic.app.ui.theme.YtmGrey11
-import com.kvmusic.app.ui.theme.YtmPureBlack
-import com.kvmusic.app.ui.theme.YtmWhite
-import com.kvmusic.app.ui.theme.YtmWhite20
-import com.kvmusic.app.ui.theme.YtmWhite67
+import com.kvmusic.app.ui.theme.AppleTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +58,8 @@ fun SaveToPlaylistBottomSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
     val playlists by PlaylistManager.playlists.collectAsState()
     val likedIds by PlayerManager.likedTrackIds.collectAsState()
     val downloadedIds by PlayerManager.downloadedTrackIds.collectAsState()
@@ -72,14 +72,24 @@ fun SaveToPlaylistBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = YtmGrey11,
-        contentColor = YtmWhite,
+        containerColor = colors.bgElevated,
+        contentColor = colors.labelPrimary,
         tonalElevation = 0.dp,
-        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp, bottom = 4.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(colors.labelTertiary.copy(alpha = 0.4f))
+            )
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = 520.dp)
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 8.dp)
         ) {
@@ -88,30 +98,38 @@ fun SaveToPlaylistBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = "Cancel",
+                        style = type.subhead,
+                        color = colors.labelSecondary
+                    )
+                }
+
                 Text(
-                    text = "Save to playlist",
-                    fontFamily = YouTubeSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = YtmWhite
+                    text = "Save to Playlist",
+                    style = type.headline,
+                    color = colors.labelPrimary
                 )
+
                 TextButton(onClick = { showCreateDialog = true }) {
                     Icon(
                         imageVector = YtmIcons.Add24,
                         contentDescription = null,
-                        tint = YtmBlue02,
+                        tint = colors.accent,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "New playlist",
-                        color = YtmBlue02,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp
+                        text = "New",
+                        style = type.subhead,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.accent
                     )
                 }
             }
 
+            HorizontalDivider(thickness = 0.5.dp, color = colors.separator)
             Spacer(modifier = Modifier.height(6.dp))
 
             Column(
@@ -151,32 +169,32 @@ fun SaveToPlaylistBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             Button(
                 onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = YtmWhite,
-                    contentColor = YtmPureBlack
+                    containerColor = colors.accentButtonBg,
+                    contentColor = colors.accentButtonText
                 ),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
+                    .heightIn(min = 46.dp)
             ) {
                 Text(
                     text = "Done",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    style = type.headline,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 
     if (showCreateDialog) {
         CreatePlaylistDialog(
-            title = "New playlist",
-            confirmLabel = "Create & save",
+            title = "New Playlist",
+            confirmLabel = "Create & Save",
             onDismiss = { showCreateDialog = false },
             onConfirm = { name ->
                 val created = PlaylistManager.createPlaylist(name = name, initialTrack = track)
@@ -194,36 +212,41 @@ private fun SaveCheckRow(
     checked: Boolean,
     onToggle: () -> Unit
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp)
-            .clickable(onClick = onToggle),
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
             checked = checked,
             onCheckedChange = { onToggle() },
             colors = CheckboxDefaults.colors(
-                checkedColor = YtmWhite,
-                uncheckedColor = YtmWhite67,
-                checkmarkColor = YtmPureBlack
+                checkedColor = colors.accentButtonBg,
+                uncheckedColor = colors.labelTertiary,
+                checkmarkColor = colors.accentButtonText
             )
         )
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                fontSize = 15.sp,
-                color = YtmWhite,
+                style = type.body,
+                color = colors.labelPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    fontSize = 12.sp,
-                    color = YtmWhite67,
+                    style = type.footnote,
+                    color = colors.labelSecondary,
                     maxLines = 1
                 )
             }
@@ -233,39 +256,42 @@ private fun SaveCheckRow(
 
 @Composable
 fun CreatePlaylistDialog(
-    title: String = "New playlist",
+    title: String = "New Playlist",
     initialName: String = "",
     confirmLabel: String = "Create",
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
     var name by remember(initialName) { mutableStateOf(initialName) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = YtmGrey11,
-        titleContentColor = YtmWhite,
-        textContentColor = YtmWhite,
+        containerColor = colors.bgElevated,
+        titleContentColor = colors.labelPrimary,
+        textContentColor = colors.labelPrimary,
         title = {
             Text(
                 text = title,
-                fontFamily = YouTubeSansFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
+                style = type.title3,
+                color = colors.labelPrimary
             )
         },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                placeholder = { Text("Playlist title", color = YtmWhite67) },
+                placeholder = { Text("Playlist title", color = colors.labelTertiary) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = YtmWhite,
-                    unfocusedBorderColor = YtmWhite20,
-                    focusedTextColor = YtmWhite,
-                    unfocusedTextColor = YtmWhite,
-                    cursorColor = YtmWhite
+                    focusedBorderColor = colors.accent,
+                    unfocusedBorderColor = colors.separator,
+                    focusedTextColor = colors.labelPrimary,
+                    unfocusedTextColor = colors.labelPrimary,
+                    cursorColor = colors.accent
                 ),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
         },
@@ -274,12 +300,16 @@ fun CreatePlaylistDialog(
                 onClick = { onConfirm(name.trim()) },
                 enabled = name.trim().isNotEmpty()
             ) {
-                Text(confirmLabel, color = YtmBlue02, fontWeight = FontWeight.Bold)
+                Text(
+                    text = confirmLabel,
+                    color = if (name.trim().isNotEmpty()) colors.accent else colors.labelTertiary,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = YtmWhite67)
+                Text("Cancel", color = colors.labelSecondary)
             }
         }
     )

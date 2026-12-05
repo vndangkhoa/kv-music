@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -21,10 +23,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,19 +41,16 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.kvmusic.app.data.model.Track
 import com.kvmusic.app.player.PlayerManager
-import com.kvmusic.app.ui.theme.YtmGrey11
-import com.kvmusic.app.ui.theme.YtmGrey12
-import com.kvmusic.app.ui.theme.YtmSubtitle01
-import com.kvmusic.app.ui.theme.YtmTitle02
-import com.kvmusic.app.ui.theme.YtmWhite
-import com.kvmusic.app.ui.theme.YtmWhite15
-import com.kvmusic.app.ui.theme.YtmWhite67
+import com.kvmusic.app.ui.theme.AppleTheme
+import com.kvmusic.app.ui.theme.LocalAdaptiveLayout
+import com.kvmusic.app.ui.theme.WindowTier
 import kotlin.math.roundToInt
 
 @Composable
@@ -64,10 +63,15 @@ fun MiniPlayer(
     onClickExpand: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+    val layout = LocalAdaptiveLayout.current
+    val showPrevButton = layout.tier == WindowTier.MEDIUM || layout.tier == WindowTier.EXPANDED
+
     AnimatedVisibility(
         visible = track != null,
-        enter = slideInVertically(initialOffsetY = { it }),
-        exit = slideOutVertically(targetOffsetY = { it }),
+        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
         modifier = modifier
     ) {
         if (track == null) return@AnimatedVisibility
@@ -81,135 +85,162 @@ fun MiniPlayer(
         )
         val swipeThresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
 
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .clickable { onClickExpand() },
-            color = YtmGrey11,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(start = 16.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
+            AppleGlassSurface(
+                modifier = Modifier
+                    .then(
+                        if (layout.tier == WindowTier.COMPACT) {
+                            Modifier.fillMaxWidth()
+                        } else {
+                            Modifier.widthIn(max = 580.dp).fillMaxWidth()
+                        }
+                    )
+                    .height(62.dp)
+                    .clickable { onClickExpand() },
+                shape = RoundedCornerShape(18.dp),
+                elevation = 14.dp
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clipToBounds()
-                            .pointerInput(track.id) {
-                                var totalDrag = 0f
-                                detectHorizontalDragGestures(
-                                    onDragStart = {
-                                        isDragging = true
-                                        totalDrag = 0f
-                                    },
-                                    onHorizontalDrag = { change, dragAmount ->
-                                        change.consume()
-                                        totalDrag += dragAmount
-                                        dragOffsetPx = (dragOffsetPx + dragAmount)
-                                            .coerceIn(-swipeThresholdPx * 1.4f, swipeThresholdPx * 1.4f)
-                                    },
-                                    onDragEnd = {
-                                        when {
-                                            totalDrag <= -swipeThresholdPx -> onSkipNext()
-                                            totalDrag >= swipeThresholdPx -> PlayerManager.playPrevious()
-                                        }
-                                        isDragging = false
-                                        dragOffsetPx = 0f
-                                    },
-                                    onDragCancel = {
-                                        isDragging = false
-                                        dragOffsetPx = 0f
-                                    }
-                                )
-                            },
-                        contentAlignment = Alignment.CenterStart
+                            .fillMaxSize()
+                            .padding(start = 10.dp, end = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .offset { IntOffset(animatedOffsetPx.roundToInt(), 0) },
-                            verticalAlignment = Alignment.CenterVertically
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clipToBounds()
+                                .pointerInput(track.id) {
+                                    var totalDrag = 0f
+                                    detectHorizontalDragGestures(
+                                        onDragStart = {
+                                            isDragging = true
+                                            totalDrag = 0f
+                                        },
+                                        onHorizontalDrag = { change, dragAmount ->
+                                            change.consume()
+                                            totalDrag += dragAmount
+                                            dragOffsetPx = (dragOffsetPx + dragAmount)
+                                                .coerceIn(-swipeThresholdPx * 1.4f, swipeThresholdPx * 1.4f)
+                                        },
+                                        onDragEnd = {
+                                            when {
+                                                totalDrag <= -swipeThresholdPx -> onSkipNext()
+                                                totalDrag >= swipeThresholdPx -> PlayerManager.playPrevious()
+                                            }
+                                            isDragging = false
+                                            dragOffsetPx = 0f
+                                        },
+                                        onDragCancel = {
+                                            isDragging = false
+                                            dragOffsetPx = 0f
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.CenterStart
                         ) {
-                            AsyncImage(
-                                model = track.coverUrl,
-                                contentDescription = track.title,
-                                contentScale = ContentScale.Crop,
+                            Row(
                                 modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(YtmGrey12)
-                            )
-
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 8.dp)
+                                    .fillMaxWidth()
+                                    .offset { IntOffset(animatedOffsetPx.roundToInt(), 0) },
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = track.title,
-                                    style = YtmTitle02,
-                                    color = YtmWhite,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                AsyncImage(
+                                    model = track.coverUrl,
+                                    contentDescription = track.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.bgTertiary)
                                 )
-                                Text(
-                                    text = track.artist,
-                                    style = YtmSubtitle01,
-                                    color = YtmWhite67,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+
+                                Spacer(modifier = Modifier.width(12.dp))
+
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp)
+                                ) {
+                                    Text(
+                                        text = track.title,
+                                        style = type.subhead,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.labelPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = track.artist,
+                                        style = type.footnote,
+                                        color = colors.labelSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+
+                        if (showPrevButton) {
+                            IconButton(
+                                onClick = { PlayerManager.playPrevious() },
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = YtmIcons.SkipPrevious24,
+                                    contentDescription = "Previous track",
+                                    tint = colors.labelPrimary,
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                         }
+
+                        IconButton(
+                            onClick = onTogglePlay,
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) YtmIcons.Pause24 else YtmIcons.Play24,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = colors.labelPrimary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = onSkipNext,
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = YtmIcons.SkipNext24,
+                                contentDescription = "Next track",
+                                tint = colors.labelPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
 
-                    IconButton(
-                        onClick = onSkipNext,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = YtmIcons.SkipNext24,
-                            contentDescription = "Next track",
-                            tint = YtmWhite,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onTogglePlay,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isPlaying) YtmIcons.Pause24 else YtmIcons.Play24,
-                            contentDescription = if (isPlaying) "Pause" else "Play",
-                            tint = YtmWhite,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .height(1.5.dp)
-                        .background(YtmWhite15)
-                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(fraction = progressFraction.coerceIn(0f, 1f))
-                            .background(YtmWhite)
-                    )
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(colors.separator)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(fraction = progressFraction.coerceIn(0f, 1f))
+                                .background(colors.accent)
+                        )
+                    }
                 }
             }
         }

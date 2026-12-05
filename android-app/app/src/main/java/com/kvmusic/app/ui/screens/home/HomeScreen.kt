@@ -1,50 +1,79 @@
 package com.kvmusic.app.ui.screens.home
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kvmusic.app.data.model.ArtistHit
 import com.kvmusic.app.data.model.Track
 import com.kvmusic.app.data.repository.MusicRepository
 import com.kvmusic.app.player.AudioCacheManager
 import com.kvmusic.app.player.PlayerManager
+import com.kvmusic.app.ui.components.AppleCircleIconButton
+import com.kvmusic.app.ui.components.AppleFilterChip
+import com.kvmusic.app.ui.components.AppleGroupCard
+import com.kvmusic.app.ui.components.AppleSectionHeader
+import com.kvmusic.app.ui.components.KvMusicBrandMark
 import com.kvmusic.app.ui.components.TrackCardSquare
 import com.kvmusic.app.ui.components.TrackListItem
 import com.kvmusic.app.ui.components.YtmIcons
-import com.kvmusic.app.ui.theme.*
+import com.kvmusic.app.ui.components.applePointerHover
+import com.kvmusic.app.ui.theme.AppleTheme
+import com.kvmusic.app.ui.theme.LocalAdaptiveLayout
+import com.kvmusic.app.ui.theme.WindowTier
 import kotlinx.coroutines.launch
 
 private val homeMoodChips = listOf(
@@ -67,9 +96,14 @@ fun HomeScreen(
     onNavigateSettings: () -> Unit = {},
     onArtistClick: (name: String, avatarUrl: String, subtitle: String) -> Unit = { _, _, _ -> },
     onNavigateSearch: () -> Unit = {},
+    topContentPadding: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+    val layout = LocalAdaptiveLayout.current
+
     var feedTracks by remember { mutableStateOf(musicRepo.getCachedCharts("VN", "trending")) }
     var newReleaseTracks by remember { mutableStateOf(musicRepo.getCachedNewReleases("VN")) }
     var trendingCharts by remember { mutableStateOf(musicRepo.getCachedCharts("VN", "trending")) }
@@ -191,12 +225,14 @@ fun HomeScreen(
         }
     }
 
+    val hPad = layout.horizontalPadding
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(YtmPureBlack)
+            .background(colors.bgPrimary)
     ) {
-        // Top 220.dp ambient radial/vertical gradient wash fading smoothly into YtmPureBlack
+        // Subtle brand ambient wash at top that recedes on scroll
         if (ambientFadeAlpha > 0f) {
             Box(
                 modifier = Modifier
@@ -205,39 +241,27 @@ fun HomeScreen(
                     .background(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color(0x40FF0034).copy(alpha = 0.25f * ambientFadeAlpha),
-                                Color(0x337F0E7F).copy(alpha = 0.20f * ambientFadeAlpha),
+                                colors.accent.copy(alpha = (if (colors.isDark) 0.16f else 0.09f) * ambientFadeAlpha),
                                 Color.Transparent
                             ),
-                            center = Offset(180f, 80f),
-                            radius = 750f
+                            center = Offset(180f, 60f),
+                            radius = 780f
                         )
                     )
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    YtmPureBlack.copy(alpha = 0.55f),
-                                    YtmPureBlack
-                                )
-                            )
-                        )
-                )
-            }
+            )
         }
 
         if (isLoading) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding(),
+                    .then(if (!layout.useDesktopTopBar) Modifier.statusBarsPadding() else Modifier)
+                    .padding(top = topContentPadding),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                YtmHomeToolbar(
+                AppleHomeHeader(
+                    horizontalPadding = hPad,
+                    showUtilityButtons = !layout.useSidebar,
                     onCastClick = { showCastDialog = true },
                     onSearchClick = onNavigateSearch,
                     onProfileClick = onNavigateSettings
@@ -247,7 +271,7 @@ fun HomeScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(
-                        color = YtmWhite,
+                        color = colors.accent,
                         strokeWidth = 2.5.dp,
                         modifier = Modifier.size(32.dp)
                     )
@@ -257,12 +281,23 @@ fun HomeScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 28.dp)
+                contentPadding = PaddingValues(
+                    top = topContentPadding,
+                    bottom = layout.bottomContentOverlayPadding
+                ),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // 1. YTM Top Toolbar (48.dp height)
+                // 1. Apple Large Title Header
                 item {
-                    Box(modifier = Modifier.statusBarsPadding()) {
-                        YtmHomeToolbar(
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = layout.maxReadableWidth)
+                            .then(if (!layout.useDesktopTopBar) Modifier.statusBarsPadding() else Modifier)
+                    ) {
+                        AppleHomeHeader(
+                            horizontalPadding = hPad,
+                            showUtilityButtons = !layout.useSidebar,
                             onCastClick = { showCastDialog = true },
                             onSearchClick = onNavigateSearch,
                             onProfileClick = onNavigateSettings
@@ -270,296 +305,377 @@ fun HomeScreen(
                     }
                 }
 
-                // 2. Horizontal Mood Filter Chip Bar (chip_bar.eml-js)
+                // 2. Horizontal Mood Filter Chips
                 item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = layout.maxReadableWidth)
                     ) {
-                        items(homeMoodChips) { mood ->
-                            val isSelected = selectedMood == mood
-                            YtmFilterChip(
-                                label = mood,
-                                isSelected = isSelected,
-                                onClick = { selectMood(mood) }
-                            )
-                        }
-                    }
-
-                    if (isMoodLoading) {
-                        LinearProgressIndicator(
-                            color = YtmWhite,
-                            trackColor = YtmWhite10,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .height(2.dp)
-                        )
-                    }
-                }
-
-                // 3. Shelf 1 — Quick picks (4-row horizontal snap carousel)
-                if (quickPicks.isNotEmpty()) {
-                    item {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Bottom
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = selectedMood?.let { "${it.uppercase()} • RADIO" } ?: "START RADIO FROM A SONG",
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp,
-                                    letterSpacing = 0.04.em,
-                                    color = YtmWhite67,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Quick picks",
-                                    style = YtmDisplay02,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            Surface(
-                                onClick = {
-                                    quickPicks.firstOrNull()?.let { first ->
-                                        PlayerManager.playTrack(first, quickPicks)
-                                    }
-                                },
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color.Transparent,
-                                border = BorderStroke(1.dp, YtmWhite20),
-                                modifier = Modifier.height(32.dp)
+                        Column {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = hPad, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 14.dp)
-                                ) {
-                                    Text(
-                                        text = "Play all",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = YtmWhite
+                                items(homeMoodChips) { mood ->
+                                    AppleFilterChip(
+                                        label = mood,
+                                        selected = selectedMood == mood,
+                                        onClick = { selectMood(mood) }
                                     )
                                 }
                             }
-                        }
 
-                        val columns = remember(quickPicks) { quickPicks.chunked(4) }
-                        LazyRow(
-                            state = quickPicksCarouselState,
-                            flingBehavior = rememberSnapFlingBehavior(lazyListState = quickPicksCarouselState),
-                            contentPadding = PaddingValues(end = 24.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            items(columns) { columnTracks ->
-                                Column(
-                                    modifier = Modifier.width(310.dp)
-                                ) {
-                                    columnTracks.forEach { track ->
-                                        TrackListItem(
-                                            track = track,
-                                            onTrackClick = { PlayerManager.playTrack(track, quickPicks) },
-                                            isLiked = likedIds.contains(track.id),
-                                            onLikeClick = { PlayerManager.toggleLike(track.id) }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 4. Shelf 2 — Mixed for you (horizontal LazyRow of TrackCardSquare)
-                if (mixedForYou.isNotEmpty()) {
-                    item {
-                        Spacer(modifier = Modifier.height(22.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = selectedMood?.let { "$it mixes" } ?: "Mixed for you",
-                                style = YtmDisplay02,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(mixedForYou) { track ->
-                                TrackCardSquare(
-                                    track = track,
-                                    onClick = { PlayerManager.playTrack(track, mixedForYou) }
+                            if (isMoodLoading) {
+                                LinearProgressIndicator(
+                                    color = colors.accent,
+                                    trackColor = colors.separator,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = hPad)
+                                        .height(2.dp)
                                 )
                             }
                         }
                     }
                 }
 
-                // 5. Shelf 3 — Recommended artists (region pills + 136.dp circular avatars)
-                item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Text(
-                        text = "Recommended artists",
-                        style = YtmDisplay02,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(artistRegions) { region ->
-                            YtmFilterChip(
-                                label = region,
-                                isSelected = selectedArtistRegion == region,
-                                onClick = {
-                                    if (selectedArtistRegion != region) {
-                                        selectedArtistRegion = region
-                                        loadArtistsForRegion(region)
-                                    }
-                                }
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    if (isArtistsLoading) {
+                // 3. Shelf 1 — Quick Picks
+                if (quickPicks.isNotEmpty()) {
+                    item {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(180.dp),
-                            contentAlignment = Alignment.Center
+                                .widthIn(max = layout.maxReadableWidth)
                         ) {
-                            CircularProgressIndicator(
-                                color = YtmWhite,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    } else if (topArtists.isNotEmpty()) {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            items(topArtists) { artist ->
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier
-                                        .width(136.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
-                                            onArtistClick(
-                                                artist.name,
-                                                artist.displayPhoto,
-                                                artist.displayFollowers
-                                            )
+                            Column {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                AppleSectionHeader(
+                                    eyebrow = selectedMood?.let { "$it Radio" } ?: "Start Radio From a Song",
+                                    title = "Quick Picks",
+                                    actionLabel = "Play All",
+                                    onActionClick = {
+                                        quickPicks.firstOrNull()?.let { first ->
+                                            PlayerManager.playTrack(first, quickPicks)
                                         }
-                                        .padding(vertical = 4.dp)
-                                ) {
-                                    AsyncImage(
-                                        model = artist.displayPhoto,
-                                        contentDescription = artist.name,
-                                        contentScale = ContentScale.Crop,
+                                    },
+                                    modifier = Modifier.padding(horizontal = hPad, vertical = 8.dp)
+                                )
+
+                                if (layout.tier == WindowTier.COMPACT) {
+                                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                        val columnWidth = (maxWidth - 44.dp).coerceIn(280.dp, 356.dp)
+                                        val columns = remember(quickPicks) { quickPicks.chunked(4) }
+                                        LazyRow(
+                                            state = quickPicksCarouselState,
+                                            flingBehavior = rememberSnapFlingBehavior(lazyListState = quickPicksCarouselState),
+                                            contentPadding = PaddingValues(horizontal = hPad),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            items(columns) { columnTracks ->
+                                                AppleGroupCard(
+                                                    modifier = Modifier.width(columnWidth)
+                                                ) {
+                                                    columnTracks.forEachIndexed { idx, track ->
+                                                        TrackListItem(
+                                                            track = track,
+                                                            onTrackClick = { PlayerManager.playTrack(track, quickPicks) },
+                                                            isLiked = likedIds.contains(track.id),
+                                                            onLikeClick = { PlayerManager.toggleLike(track.id) }
+                                                        )
+                                                        if (idx < columnTracks.lastIndex) {
+                                                            HorizontalDivider(
+                                                                modifier = Modifier.padding(start = 76.dp, end = 12.dp),
+                                                                thickness = 0.5.dp,
+                                                                color = colors.separator
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    // 2-column grid on Foldable / Tablet / Desktop (even column count)
+                                    val gridItems = remember(quickPicks) { quickPicks.take(12).chunked(2) }
+                                    Column(
                                         modifier = Modifier
-                                            .size(136.dp)
-                                            .clip(CircleShape)
-                                            .background(YtmGrey10)
-                                    )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Text(
-                                        text = artist.name,
-                                        fontSize = 14.sp,
-                                        lineHeight = 18.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = YtmWhite,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "Artist",
-                                        fontSize = 12.sp,
-                                        lineHeight = 16.sp,
-                                        color = YtmWhite67,
-                                        maxLines = 1,
-                                        textAlign = TextAlign.Center
-                                    )
+                                            .fillMaxWidth()
+                                            .padding(horizontal = hPad),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        gridItems.forEach { pair ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                pair.forEach { track ->
+                                                    AppleGroupCard(
+                                                        modifier = Modifier.weight(1f),
+                                                        shape = RoundedCornerShape(14.dp)
+                                                    ) {
+                                                        TrackListItem(
+                                                            track = track,
+                                                            onTrackClick = { PlayerManager.playTrack(track, quickPicks) },
+                                                            isLiked = likedIds.contains(track.id),
+                                                            onLikeClick = { PlayerManager.toggleLike(track.id) }
+                                                        )
+                                                    }
+                                                }
+                                                if (pair.size == 1) {
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                // 6. Shelf 4 — Top charts (ranked TrackListItem rows)
-                if (trendingCharts.isNotEmpty()) {
+                // 4. Shelf 2 — Mixed For You
+                if (mixedForYou.isNotEmpty()) {
                     item {
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Row(
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .widthIn(max = layout.maxReadableWidth)
                         ) {
-                            Text(
-                                text = "Top charts",
-                                style = YtmDisplay02
-                            )
-                            Surface(
-                                onClick = {
-                                    trendingCharts.firstOrNull()?.let { first ->
-                                        PlayerManager.playTrack(first, trendingCharts)
+                            Column {
+                                Spacer(modifier = Modifier.height(22.dp))
+                                AppleSectionHeader(
+                                    title = selectedMood?.let { "$it Mixes" } ?: "Mixed For You",
+                                    modifier = Modifier.padding(horizontal = hPad, vertical = 10.dp)
+                                )
+
+                                if (layout.tier == WindowTier.COMPACT) {
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = hPad),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        items(mixedForYou) { track ->
+                                            TrackCardSquare(
+                                                track = track,
+                                                onClick = { PlayerManager.playTrack(track, mixedForYou) }
+                                            )
+                                        }
                                     }
-                                },
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color.Transparent,
-                                border = BorderStroke(1.dp, YtmWhite20),
-                                modifier = Modifier.height(32.dp)
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 14.dp)
-                                ) {
-                                    Text(
-                                        text = "Play all",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = YtmWhite
-                                    )
+                                } else {
+                                    val cols = layout.gridColumns
+                                    val rows = remember(mixedForYou, cols) { mixedForYou.take(cols * 2).chunked(cols) }
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = hPad),
+                                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        rows.forEach { rowItems ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                rowItems.forEach { track ->
+                                                    TrackCardSquare(
+                                                        track = track,
+                                                        onClick = { PlayerManager.playTrack(track, mixedForYou) },
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                }
+                                                repeat((cols - rowItems.size).coerceAtLeast(0)) {
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
+                }
 
-                    val chartSlice = trendingCharts.take(15)
-                    itemsIndexed(chartSlice) { index, track ->
-                        TrackListItem(
-                            track = track,
-                            rankNumber = index + 1,
-                            onTrackClick = { PlayerManager.playTrack(track, chartSlice) },
-                            isLiked = likedIds.contains(track.id),
-                            onLikeClick = { PlayerManager.toggleLike(track.id) }
-                        )
+                // 5. Shelf 3 — Recommended Artists
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = layout.maxReadableWidth)
+                    ) {
+                        Column {
+                            Spacer(modifier = Modifier.height(24.dp))
+                            AppleSectionHeader(
+                                title = "Recommended Artists",
+                                modifier = Modifier.padding(horizontal = hPad, vertical = 8.dp)
+                            )
+
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = hPad, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(artistRegions) { region ->
+                                    AppleFilterChip(
+                                        label = region,
+                                        selected = selectedArtistRegion == region,
+                                        onClick = {
+                                            if (selectedArtistRegion != region) {
+                                                selectedArtistRegion = region
+                                                loadArtistsForRegion(region)
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            if (isArtistsLoading) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(180.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = colors.accent,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                            } else if (topArtists.isNotEmpty()) {
+                                if (layout.tier == WindowTier.COMPACT) {
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = hPad),
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        items(topArtists) { artist ->
+                                            ArtistGridTile(
+                                                artist = artist,
+                                                onClick = {
+                                                    onArtistClick(artist.name, artist.displayPhoto, artist.displayFollowers)
+                                                },
+                                                modifier = Modifier.width(128.dp)
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    val cols = layout.gridColumns
+                                    val rows = remember(topArtists, cols) { topArtists.take(cols * 2).chunked(cols) }
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = hPad),
+                                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        rows.forEach { rowItems ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                            ) {
+                                                rowItems.forEach { artist ->
+                                                    ArtistGridTile(
+                                                        artist = artist,
+                                                        onClick = {
+                                                            onArtistClick(
+                                                                artist.name,
+                                                                artist.displayPhoto,
+                                                                artist.displayFollowers
+                                                            )
+                                                        },
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                }
+                                                repeat((cols - rowItems.size).coerceAtLeast(0)) {
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 6. Shelf 4 — Top Charts
+                if (trendingCharts.isNotEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = layout.maxReadableWidth)
+                        ) {
+                            Column {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                AppleSectionHeader(
+                                    title = "Top Charts",
+                                    actionLabel = "Play All",
+                                    onActionClick = {
+                                        trendingCharts.firstOrNull()?.let { first ->
+                                            PlayerManager.playTrack(first, trendingCharts)
+                                        }
+                                    },
+                                    modifier = Modifier.padding(horizontal = hPad, vertical = 10.dp)
+                                )
+
+                                val chartSlice = trendingCharts.take(16)
+                                if (layout.chartColumns == 1) {
+                                    AppleGroupCard(
+                                        modifier = Modifier.padding(horizontal = hPad)
+                                    ) {
+                                        chartSlice.forEachIndexed { index, track ->
+                                            TrackListItem(
+                                                track = track,
+                                                rankNumber = index + 1,
+                                                onTrackClick = { PlayerManager.playTrack(track, chartSlice) },
+                                                isLiked = likedIds.contains(track.id),
+                                                onLikeClick = { PlayerManager.toggleLike(track.id) }
+                                            )
+                                            if (index < chartSlice.lastIndex) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(start = 96.dp, end = 12.dp),
+                                                    thickness = 0.5.dp,
+                                                    color = colors.separator
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    val chartPairs = remember(chartSlice) { chartSlice.chunked(2) }
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = hPad),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        chartPairs.forEachIndexed { rowIndex, pair ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                pair.forEachIndexed { colIndex, track ->
+                                                    val rank = rowIndex * 2 + colIndex + 1
+                                                    AppleGroupCard(
+                                                        modifier = Modifier.weight(1f),
+                                                        shape = RoundedCornerShape(14.dp)
+                                                    ) {
+                                                        TrackListItem(
+                                                            track = track,
+                                                            rankNumber = rank,
+                                                            onTrackClick = { PlayerManager.playTrack(track, chartSlice) },
+                                                            isLiked = likedIds.contains(track.id),
+                                                            onLikeClick = { PlayerManager.toggleLike(track.id) }
+                                                        )
+                                                    }
+                                                }
+                                                if (pair.size == 1) {
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -569,24 +685,26 @@ fun HomeScreen(
     if (showCastDialog) {
         AlertDialog(
             onDismissRequest = { showCastDialog = false },
-            containerColor = YtmGrey12,
-            titleContentColor = YtmWhite,
-            textContentColor = YtmWhite67,
+            containerColor = colors.bgElevated,
+            titleContentColor = colors.labelPrimary,
+            textContentColor = colors.labelSecondary,
             title = {
                 Text(
-                    text = "Connect to a device",
-                    style = YtmTitle03
+                    text = "Audio Output",
+                    style = type.title3,
+                    color = colors.labelPrimary
                 )
             },
             text = {
                 Text(
-                    text = "Audio is currently playing on this device. Use Android system audio output or Bluetooth settings to route playback to speakers or headphones.",
-                    style = YtmSubtitle01
+                    text = "Playback is routed through this device. Use Android system media output or Bluetooth settings to switch speakers or headphones.",
+                    style = type.subhead,
+                    color = colors.labelSecondary
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showCastDialog = false }) {
-                    Text("Close", color = YtmWhite, fontWeight = FontWeight.Medium)
+                    Text("Done", color = colors.accent, fontWeight = FontWeight.SemiBold)
                 }
             }
         )
@@ -594,199 +712,105 @@ fun HomeScreen(
 }
 
 @Composable
-private fun YtmHomeToolbar(
+private fun AppleHomeHeader(
+    horizontalPadding: Dp,
+    showUtilityButtons: Boolean,
     onCastClick: () -> Unit,
     onSearchClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = horizontalPadding, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left: 28.dp KV Music brand mark + 8.dp spacer + "KV Music"
         Row(verticalAlignment = Alignment.CenterVertically) {
-            KvMusicBrandMark(modifier = Modifier.size(28.dp))
-            Spacer(modifier = Modifier.width(8.dp))
+            if (showUtilityButtons) {
+                KvMusicBrandMark(modifier = Modifier.size(32.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+            }
             Text(
-                text = "KV Music",
-                style = TextStyle(
-                    fontFamily = YouTubeSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    letterSpacing = (-0.04).em,
-                    color = YtmWhite
-                )
+                text = "Home",
+                style = type.largeTitle,
+                color = colors.labelPrimary
             )
         }
 
-        // Right: Cast24, SearchOutline, 28.dp Profile Avatar
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            IconButton(
-                onClick = onCastClick,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = YtmIcons.Cast24,
-                    contentDescription = "Cast",
-                    tint = YtmWhite,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            IconButton(
-                onClick = onSearchClick,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = YtmIcons.SearchOutline,
+            AppleCircleIconButton(
+                icon = YtmIcons.Cast24,
+                contentDescription = "Audio output",
+                onClick = onCastClick
+            )
+            if (showUtilityButtons) {
+                AppleCircleIconButton(
+                    icon = YtmIcons.SearchOutline,
                     contentDescription = "Search",
-                    tint = YtmWhite,
-                    modifier = Modifier.size(24.dp)
+                    onClick = onSearchClick
                 )
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onProfileClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFFF5500))
-                        .border(1.dp, YtmWhite20, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = YtmIcons.PersonAudio24,
-                        contentDescription = "Settings & Profile",
-                        tint = YtmPureWhite,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                AppleCircleIconButton(
+                    icon = YtmIcons.PersonAudio24,
+                    contentDescription = "Settings & Account",
+                    onClick = onProfileClick,
+                    tint = colors.accent
+                )
             }
         }
     }
 }
 
-/**
- * Vector rendition of KV Music's squircle emblem (matching Logo.tsx & ic_launcher.png):
- * flame-orange gradient squircle, obsidian studio disc, and 7 harmonic waveform bars.
- */
 @Composable
-private fun KvMusicBrandMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val s = size.minDimension / 512f
-        val squircleOffset = Offset(16f * s, 16f * s)
-        val squircleSize = Size(480f * s, 480f * s)
-        val squircleRadius = CornerRadius(112f * s, 112f * s)
-
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    Color(0xFFFF7A00),
-                    Color(0xFFFF5500),
-                    Color(0xFFCC3700)
-                ),
-                start = Offset(48f * s, 24f * s),
-                end = Offset(464f * s, 488f * s)
-            ),
-            topLeft = squircleOffset,
-            size = squircleSize,
-            cornerRadius = squircleRadius
-        )
-        drawRoundRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.22f),
-                    Color.White.copy(alpha = 0.02f),
-                    Color.Black.copy(alpha = 0.18f)
-                )
-            ),
-            topLeft = squircleOffset,
-            size = squircleSize,
-            cornerRadius = squircleRadius
-        )
-        drawRoundRect(
-            color = Color.White.copy(alpha = 0.20f),
-            topLeft = Offset(20f * s, 20f * s),
-            size = Size(472f * s, 472f * s),
-            cornerRadius = CornerRadius(108f * s, 108f * s),
-            style = Stroke(width = 4f * s)
-        )
-
-        val center = Offset(256f * s, 256f * s)
-        drawCircle(color = Color(0xFF111318), radius = 178f * s, center = center)
-        drawCircle(
-            color = Color(0xFFFF6A00).copy(alpha = 0.36f),
-            radius = 178f * s,
-            center = center,
-            style = Stroke(width = 4f * s)
-        )
-        drawCircle(
-            color = Color(0xFFFF6A00).copy(alpha = 0.22f),
-            radius = 156f * s,
-            center = center,
-            style = Stroke(width = 2.5f * s)
-        )
-
-        val barWidth = 20f * s
-        val barCorner = CornerRadius(10f * s, 10f * s)
-        val bars = listOf(
-            Triple(150f, 218f, 76f) to Color(0xF5FFE8D6),
-            Triple(182f, 190f, 132f) to Color(0xF5FFFFFF),
-            Triple(214f, 160f, 192f) to Color(0xFFFF6A00),
-            Triple(246f, 144f, 224f) to Color(0xFFFFFFFF),
-            Triple(278f, 170f, 172f) to Color(0xFFFF6A00),
-            Triple(310f, 200f, 112f) to Color(0xF5FFFFFF),
-            Triple(342f, 223f, 66f) to Color(0xF5FFE8D6)
-        )
-        bars.forEach { (rect, color) ->
-            val (x, y, h) = rect
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(x * s, y * s),
-                size = Size(barWidth, h * s),
-                cornerRadius = barCorner
-            )
-        }
-    }
-}
-
-@Composable
-private fun YtmFilterChip(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
+private fun ArtistGridTile(
+    artist: ArtistHit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        color = if (isSelected) YtmWhite else YtmWhite10,
-        border = if (isSelected) null else BorderStroke(1.dp, YtmWhite08),
-        modifier = Modifier.height(32.dp)
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .applePointerHover(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(6.dp)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 12.dp)
-        ) {
-            Text(
-                text = label,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (isSelected) YtmPureBlack else YtmWhite,
-                maxLines = 1
-            )
-        }
+        AsyncImage(
+            model = artist.displayPhoto,
+            contentDescription = artist.name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(CircleShape)
+                .background(colors.bgTertiary)
+                .border(0.5.dp, colors.separator, CircleShape)
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = artist.name,
+            style = type.subhead,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.labelPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = "Artist",
+            style = type.caption1,
+            color = colors.labelSecondary,
+            maxLines = 1,
+            textAlign = TextAlign.Center
+        )
     }
 }

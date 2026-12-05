@@ -1,61 +1,86 @@
 package com.kvmusic.app.ui.theme
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// YouTube Music 9.46.51 Surface & Background Tokens
-val YtmBlack = Color(0xFF030303)             // yt_black4
-val YtmPureBlack = Color(0xFF000000)         // ytm_color_black / yt_black_pure
-val YtmGrey13 = Color(0xFF131313)            // ytm_color_grey_13
-val YtmSurfaceContainer = Color(0xFF181818)  // yt_sys_color_baseline_dark_default_surface_container
-val YtmGrey12 = Color(0xFF1D1D1D)            // ytm_color_grey_12 — pivot_bar background & header_color
-val YtmBlack1 = Color(0xFF212121)            // yt_black1
-val YtmGrey11 = Color(0xFF232323)            // ytm_color_grey_11 — docked miniplayer & bottom sheet surface
-val YtmGrey10 = Color(0xFF282828)            // ytm_color_grey_10 — pill chips, segmented action pills, remix_player_section1_color
+@Immutable
+data class AppleColors(
+    val isDark: Boolean,
+    val bgPrimary: Color,
+    val bgSecondary: Color,
+    val bgTertiary: Color,
+    val bgElevated: Color,
+    val labelPrimary: Color,
+    val labelSecondary: Color,
+    val labelTertiary: Color,
+    val accent: Color,
+    val accentButtonBg: Color,
+    val accentButtonText: Color,
+    val accentSoft: Color,
+    val separator: Color,
+    val signalGreen: Color,
+    val signalRed: Color,
+    val signalBlue: Color,
+    val glassRegular: Color,
+    val glassClear: Color,
+    val glassBorderTop: Color,
+    val glassBorderBottom: Color,
+    val hoverOverlay: Color
+)
 
-// YouTube Music 9.46.51 Brand & Semantic Accents
-val YtmRedAccent = Color(0xFFFF0034)         // info.json accent #ff0034
-val YtmBrandRed = Color(0xFFFF0033)          // yt_sys_color_baseline_static_brand_red
-val YtmLightRed = Color(0xFFFF4E45)          // ytm_color_light_red
-val YtmRed02 = Color(0xFFD90A17)             // ytm_color_red_02
-val YtmBlue02 = Color(0xFF3EA6FF)            // ytm_color_blue_02
-val YtmGreen01 = Color(0xFF3A923F)           // ytm_color_green_01
+val AppleLightColors = AppleColors(
+    isDark = false,
+    bgPrimary = Color(0xFFF5F5F7),
+    bgSecondary = Color(0xFFFFFFFF),
+    bgTertiary = Color(0xFFEBEBF0),
+    bgElevated = Color(0xFFFFFFFF),
+    labelPrimary = Color(0xFF1D1D1F),
+    labelSecondary = Color(0xFF515154),
+    labelTertiary = Color(0xFF6E6E73),
+    accent = Color(0xFFC83800),
+    accentButtonBg = Color(0xFFD93E00),
+    accentButtonText = Color(0xFFFFFFFF),
+    accentSoft = Color(0x1AC83800),
+    separator = Color(0x1A1D1D1F),
+    signalGreen = Color(0xFF1B7F37),
+    signalRed = Color(0xFFD70015),
+    signalBlue = Color(0xFF0066CC),
+    glassRegular = Color(0xF5FBFBFD),
+    glassClear = Color(0x8C141417),
+    glassBorderTop = Color(0xB3FFFFFF),
+    glassBorderBottom = Color(0x1A1D1D1F),
+    hoverOverlay = Color(0x0D1D1D1F)
+)
 
-// YouTube Music 9.46.51 Neutral Grey Scale
-val YtmGrey14 = Color(0xFF4D4D4D)            // ytm_color_grey_14
-val YtmGrey09 = Color(0xFF606060)            // ytm_color_grey_09
-val YtmGrey08 = Color(0xFF717171)            // ytm_color_grey_08
-val YtmGrey06 = Color(0xFF909090)            // ytm_color_grey_06
-val YtmGrey05 = Color(0xFFAAAAAA)            // ytm_color_grey_05 / ytm_color_control_normal
-val YtmGrey04 = Color(0xFFCCCCCC)            // ytm_color_grey_04
-val YtmGrey02 = Color(0xFFEBEBEB)            // ytm_color_grey_02
+val AppleDarkColors = AppleColors(
+    isDark = true,
+    bgPrimary = Color(0xFF0A0A0C),
+    bgSecondary = Color(0xFF161619),
+    bgTertiary = Color(0xFF222226),
+    bgElevated = Color(0xFF1C1C1F),
+    labelPrimary = Color(0xFFF5F5F7),
+    labelSecondary = Color(0xFFA1A1A6),
+    labelTertiary = Color(0xFF8E8E93),
+    accent = Color(0xFFFF6422),
+    accentButtonBg = Color(0xFFD93E00),
+    accentButtonText = Color(0xFFFFFFFF),
+    accentSoft = Color(0x26FF6422),
+    separator = Color(0x1FFFFFFF),
+    signalGreen = Color(0xFF30D158),
+    signalRed = Color(0xFFFF453A),
+    signalBlue = Color(0xFF0A84FF),
+    glassRegular = Color(0xF51C1C1F),
+    glassClear = Color(0x8C141417),
+    glassBorderTop = Color(0x38FFFFFF),
+    glassBorderBottom = Color(0x14FFFFFF),
+    hoverOverlay = Color(0x14FFFFFF)
+)
 
-// YouTube Music 9.46.51 Text, Icon & Translucent White Tokens
-val YtmWhite = Color(0xFFFFFFFE)             // ytm_color_white / ytm_text_color_primary
-val YtmPureWhite = Color(0xFFFFFFFF)         // quantum_white_100
-val YtmWhite70 = Color(0xB3FFFFFE)           // ytm_color_white_70_percent
-val YtmWhite67 = Color(0xAAFFFFFF)           // ytm_text_color_secondary_translucent
-val YtmWhite56 = Color(0x90FFFFFF)           // ytm_color_white_at_56pct
-val YtmWhite20 = Color(0x33FFFFFF)           // ytm_color_white_at_20pct
-val YtmWhite15 = Color(0x26FFFFFF)           // music_shelf_divider_white_15
-val YtmWhite10 = Color(0x1AFFFFFF)           // ytm_color_white_at_10pct
-val YtmWhite08 = Color(0x14FFFFFF)           // ytm_color_divider
+val LocalAppleColors = staticCompositionLocalOf { AppleDarkColors }
 
-// YouTube Music 9.46.51 Scrim & Overlay Tokens
-val YtmDarkerTransparent = Color(0xCC000000) // darker_transparent
-val YtmBlackAt50 = Color(0x80000000)         // ytm_color_black_at_50pct
-
-// Backward-compatible aliases during parallel edits
-val SoundCloudNeonOrange = YtmRedAccent
-val SoundCloudOrangeGradientStart = YtmLightRed
-val SoundCloudOrangeGradientEnd = YtmRed02
-val MidnightBlack = YtmPureBlack
-val GlassSurfaceDark = YtmGrey12
-val GlassCardDark = YtmGrey11
-val GlassCardBorder = YtmWhite10
-val TextElectricWhite = YtmWhite
-val TextLightGray = YtmWhite67
-val TextDarkMuted = YtmGrey08
-val WaveformActiveNeon = YtmRedAccent
-val WaveformInactiveDark = YtmWhite20
+// Semantic shared constants for artwork/chart badges & media surfaces
 val ChartGold = Color(0xFFFFD700)
-val LivePulseGreen = YtmGreen01
+val MediaScrimDark = Color(0xCC0A0A0C)
+val MediaControlWhite = Color(0xFFF5F5F7)
+val MediaControlSecondary = Color(0xB8F5F5F7)

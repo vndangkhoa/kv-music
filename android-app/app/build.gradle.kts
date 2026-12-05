@@ -12,8 +12,8 @@ android {
         applicationId = "com.kvmusic.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.2.9"
+        versionCode = 11
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -62,6 +62,7 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    implementation("androidx.window:window:1.3.0")
 
     // Media3 ExoPlayer for Background Playback + WARP/Proxy OkHttp DataSource
     implementation(libs.androidx.media3.exoplayer)

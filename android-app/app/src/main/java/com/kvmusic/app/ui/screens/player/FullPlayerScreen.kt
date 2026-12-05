@@ -1,13 +1,11 @@
 package com.kvmusic.app.ui.screens.player
 
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -42,32 +40,26 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
@@ -103,183 +95,35 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import coil.compose.AsyncImage
 import com.kvmusic.app.KVMusicApp
-import com.kvmusic.app.data.api.RetrofitClient
 import com.kvmusic.app.data.model.ArtistHit
 import com.kvmusic.app.data.model.LyricLine
-import com.kvmusic.app.data.model.SyncedLyricsResponse
 import com.kvmusic.app.data.model.Track
 import com.kvmusic.app.data.repository.MusicRepository
 import com.kvmusic.app.data.repository.PlaylistManager
 import com.kvmusic.app.player.PlayerManager
+import com.kvmusic.app.ui.components.AppleCircleIconButton
+import com.kvmusic.app.ui.components.AppleGlassSurface
+import com.kvmusic.app.ui.components.GlassVariant
 import com.kvmusic.app.ui.components.SaveToPlaylistBottomSheet
 import com.kvmusic.app.ui.components.YtmIcons
-import com.kvmusic.app.ui.theme.YouTubeSansFontFamily
-import com.kvmusic.app.ui.theme.YtmBlue02
-import com.kvmusic.app.ui.theme.YtmEntityHeaderTitle
-import com.kvmusic.app.ui.theme.YtmGreen01
-import com.kvmusic.app.ui.theme.YtmGrey10
-import com.kvmusic.app.ui.theme.YtmGrey11
-import com.kvmusic.app.ui.theme.YtmGrey13
-import com.kvmusic.app.ui.theme.YtmPureBlack
-import com.kvmusic.app.ui.theme.YtmRedAccent
-import com.kvmusic.app.ui.theme.YtmWhite
-import com.kvmusic.app.ui.theme.YtmWhite10
-import com.kvmusic.app.ui.theme.YtmWhite20
-import com.kvmusic.app.ui.theme.YtmWhite67
-import com.kvmusic.app.ui.theme.YtmWhite70
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
+import com.kvmusic.app.ui.theme.AppleTheme
+import com.kvmusic.app.ui.theme.FoldPosture
+import com.kvmusic.app.ui.theme.LocalAdaptiveLayout
+import com.kvmusic.app.ui.theme.MediaControlSecondary
+import com.kvmusic.app.ui.theme.MediaControlWhite
+import com.kvmusic.app.ui.theme.MediaScrimDark
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONArray
-import org.json.JSONObject
-import java.net.URLEncoder
-import java.util.Locale
-import java.util.concurrent.TimeUnit
 import kotlin.math.PI
 import kotlin.math.sin
-
-private enum class WatchSheetTab(val label: String) {
-    UP_NEXT("UP NEXT"),
-    LYRICS("LYRICS"),
-    RELATED("RELATED")
-}
-
-/**
- * Holds Watch Page local UI state & sleep timer coroutine across sheet collapse/expand cycles
- * without modifying [PlayerManager].
- */
-private object WatchPageStateHolder {
-    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
-    private var timerJob: Job? = null
-
-    private val _isVideoMode = MutableStateFlow(false)
-    val isVideoMode: StateFlow<Boolean> = _isVideoMode
-
-    private val _dislikedTrackIds = MutableStateFlow<Set<String>>(emptySet())
-    val dislikedTrackIds: StateFlow<Set<String>> = _dislikedTrackIds
-
-    private val _sleepTimerRemainingSec = MutableStateFlow<Int?>(null)
-    val sleepTimerRemainingSec: StateFlow<Int?> = _sleepTimerRemainingSec
-
-    private val _sleepTimerEndOfTrackId = MutableStateFlow<String?>(null)
-    val sleepTimerEndOfTrackId: StateFlow<String?> = _sleepTimerEndOfTrackId
-
-    private val _repeatOneMode = MutableStateFlow(false)
-    val repeatOneMode: StateFlow<Boolean> = _repeatOneMode
-
-    val httpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .build()
-    }
-
-    init {
-        scope.launch {
-            var prevTrackId: String? = PlayerManager.currentTrack.value?.id
-            PlayerManager.currentTrack.collect { track ->
-                val targetId = _sleepTimerEndOfTrackId.value
-                val newId = track?.id
-                if (targetId != null && prevTrackId == targetId && newId != targetId) {
-                    _sleepTimerEndOfTrackId.value = null
-                    if (PlayerManager.isPlaying.value) {
-                        PlayerManager.togglePlayPause()
-                    }
-                    Toast.makeText(
-                        KVMusicApp.instance,
-                        "Sleep timer paused playback",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-                prevTrackId = newId
-            }
-        }
-    }
-
-    fun setVideoMode(video: Boolean) {
-        _isVideoMode.value = video
-    }
-
-    fun setRepeatOne(enabled: Boolean) {
-        _repeatOneMode.value = enabled
-    }
-
-    fun toggleDislike(trackId: String) {
-        val current = _dislikedTrackIds.value.toMutableSet()
-        if (current.contains(trackId)) {
-            current.remove(trackId)
-        } else {
-            current.add(trackId)
-            if (PlayerManager.isTrackLiked(trackId)) {
-                PlayerManager.toggleLike(trackId)
-            }
-        }
-        _dislikedTrackIds.value = current
-    }
-
-    fun clearDislike(trackId: String) {
-        if (_dislikedTrackIds.value.contains(trackId)) {
-            _dislikedTrackIds.value = _dislikedTrackIds.value - trackId
-        }
-    }
-
-    fun startMinutesSleepTimer(context: Context, minutes: Int) {
-        timerJob?.cancel()
-        _sleepTimerEndOfTrackId.value = null
-        val totalSeconds = minutes * 60
-        _sleepTimerRemainingSec.value = totalSeconds
-        timerJob = scope.launch {
-            var remaining = totalSeconds
-            while (remaining > 0 && isActive) {
-                delay(1000L)
-                remaining -= 1
-                _sleepTimerRemainingSec.value = remaining
-            }
-            if (isActive && remaining <= 0) {
-                _sleepTimerRemainingSec.value = null
-                if (PlayerManager.isPlaying.value) {
-                    PlayerManager.togglePlayPause()
-                }
-                Toast.makeText(
-                    context.applicationContext,
-                    "Sleep timer paused playback",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-    }
-
-    fun startEndOfTrackSleepTimer(trackId: String) {
-        timerJob?.cancel()
-        _sleepTimerRemainingSec.value = null
-        _sleepTimerEndOfTrackId.value = trackId
-    }
-
-    fun cancelSleepTimer() {
-        timerJob?.cancel()
-        _sleepTimerRemainingSec.value = null
-        _sleepTimerEndOfTrackId.value = null
-    }
-}
 
 @Composable
 fun FullPlayerScreen(
@@ -312,6 +156,9 @@ fun FullPlayerScreen(
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+    val layout = LocalAdaptiveLayout.current
 
     val track by PlayerManager.currentTrack.collectAsState()
     val isPlaying by PlayerManager.isPlaying.collectAsState()
@@ -341,7 +188,6 @@ fun FullPlayerScreen(
     val currentDownloadProgress = downloadProgress[currentTrack.id]
     val isSaved = isLiked || userPlaylists.any { pl -> pl.tracks.any { it.id == currentTrack.id } }
 
-    // Real ExoPlayer playbackState listener for buffering spinner & REPEAT_MODE_ONE sync
     var isBuffering by remember { mutableStateOf(false) }
     DisposableEffect(context) {
         val player = try {
@@ -374,7 +220,6 @@ fun FullPlayerScreen(
         }
     }
 
-    // Bottom sheet & menu states
     var isBottomSheetOpen by remember { mutableStateOf(false) }
     var activeSheetTab by remember { mutableStateOf(WatchSheetTab.UP_NEXT) }
     var showOverflowSheet by remember { mutableStateOf(false) }
@@ -383,7 +228,6 @@ fun FullPlayerScreen(
     var showCastSheet by remember { mutableStateOf(false) }
     var isStartingRadio by remember { mutableStateOf(false) }
 
-    // Video mode overlay state
     var showVideoOverlay by remember { mutableStateOf(true) }
     LaunchedEffect(isVideoMode, showVideoOverlay, isPlaying, currentTrack.id) {
         if (isVideoMode && showVideoOverlay && isPlaying) {
@@ -392,7 +236,6 @@ fun FullPlayerScreen(
         }
     }
 
-    // Lyrics & Related data for current track
     var lyrics by remember { mutableStateOf<List<LyricLine>>(emptyList()) }
     var isLyricsLoading by remember { mutableStateOf(false) }
     var relatedTracks by remember { mutableStateOf<List<Track>>(emptyList()) }
@@ -414,8 +257,7 @@ fun FullPlayerScreen(
 
         coroutineScope {
             launch {
-                val loadedLyrics = fetchLyricsWithFallback(musicRepo, currentTrack)
-                lyrics = loadedLyrics
+                lyrics = fetchLyricsWithFallback(musicRepo, currentTrack)
                 isLyricsLoading = false
             }
             launch {
@@ -427,7 +269,6 @@ fun FullPlayerScreen(
         }
     }
 
-    // Vertical swipe-down to collapse gesture state
     var swipeOffsetY by remember { mutableFloatStateOf(0f) }
     val animatedOffsetY by animateFloatAsState(
         targetValue = swipeOffsetY,
@@ -494,9 +335,21 @@ fun FullPlayerScreen(
                 Intent.EXTRA_TEXT,
                 "Listen to '${target.title}' by ${target.artist} on KV Music:\n$shareUrl"
             )
-            type = "text/plain"
+            setType("text/plain")
         }
         context.startActivity(Intent.createChooser(sendIntent, "Share Track"))
+    }
+
+    fun shareLyrics() {
+        val preview = lyrics.take(4).joinToString("\n") { it.text }
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            putExtra(
+                Intent.EXTRA_TEXT,
+                "\"$preview\"\n— ${currentTrack.title} by ${currentTrack.artist}"
+            )
+            setType("text/plain")
+        }
+        context.startActivity(Intent.createChooser(sendIntent, "Share Lyrics"))
     }
 
     fun cycleRepeatMode() {
@@ -523,13 +376,18 @@ fun FullPlayerScreen(
         }
     }
 
+    val artworkScale by animateFloatAsState(
+        targetValue = if (isPlaying) 1.0f else 0.94f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessLow),
+        label = "artworkPlayScale"
+    )
+
+    // Permanently dark immersive media surface (`dark-mode.md`)
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(YtmPureBlack)
-            .graphicsLayer {
-                translationY = animatedOffsetY
-            }
+            .background(Color(0xFF0A0A0C))
+            .graphicsLayer { translationY = animatedOffsetY }
             .pointerInput(currentTrack.id) {
                 detectVerticalDragGestures(
                     onDragEnd = {
@@ -539,9 +397,7 @@ fun FullPlayerScreen(
                             swipeOffsetY = 0f
                         }
                     },
-                    onDragCancel = {
-                        swipeOffsetY = 0f
-                    },
+                    onDragCancel = { swipeOffsetY = 0f },
                     onVerticalDrag = { change, dragAmount ->
                         val next = (swipeOffsetY + dragAmount).coerceAtLeast(0f)
                         if (next > 0f || dragAmount > 0f) {
@@ -552,7 +408,7 @@ fun FullPlayerScreen(
                 )
             }
     ) {
-        // 1. Ambient Blurred / Darkened Album Art Backdrop
+        // 1. Ambient Blurred Artwork Backdrop + High-Contrast Dark Scrim
         AsyncImage(
             model = currentTrack.coverUrl,
             contentDescription = null,
@@ -561,24 +417,23 @@ fun FullPlayerScreen(
                 .fillMaxSize()
                 .then(
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        Modifier.blur(radius = 72.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                        Modifier.blur(radius = 80.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
                     } else {
                         Modifier
                     }
                 ),
-            alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.52f else 0.28f
+            alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.56f else 0.30f
         )
 
-        // Vertical Scrim Gradient (#4D000000 -> #CC000000 -> YtmGrey13 -> YtmPureBlack)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color(0x4D000000),
-                        0.42f to Color(0xCC000000),
-                        0.76f to YtmGrey13,
-                        1.0f to YtmPureBlack
+                        0.0f to Color(0x660A0A0C),
+                        0.45f to MediaScrimDark,
+                        0.85f to Color(0xEB0A0A0C),
+                        1.0f to Color(0xF50A0A0C)
                     )
                 )
         )
@@ -588,7 +443,6 @@ fun FullPlayerScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
         ) {
-            // 2. Top Bar (player_top_controls, paddingHorizontal = 12.dp)
             PlayerTopBar(
                 isVideoMode = isVideoMode,
                 onCollapse = onMinimize,
@@ -601,182 +455,400 @@ fun FullPlayerScreen(
                 onOverflowClick = { showOverflowSheet = true }
             )
 
-            // 3. Main Player Viewport (watch_fragment_container)
-            BoxWithConstraints(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                val viewportMaxW = maxWidth
-                val viewportMaxH = maxHeight
-
-                AnimatedContent(
-                    targetState = isVideoMode,
-                    transitionSpec = {
-                        fadeIn(tween(220)) togetherWith fadeOut(tween(180))
-                    },
-                    label = "songVideoViewport"
-                ) { video ->
-                    if (!video) {
-                        // Song mode: 1:1 square artwork, paddingHorizontal = 32.dp, 12.dp corner radius
-                        val artSize = minOf(viewportMaxW - 64.dp, viewportMaxH - 16.dp).coerceAtLeast(120.dp)
-                        Surface(
-                            modifier = Modifier
-                                .padding(horizontal = 32.dp, vertical = 8.dp)
-                                .size(artSize),
-                            shape = RoundedCornerShape(12.dp),
-                            color = YtmGrey13,
-                            shadowElevation = 18.dp,
-                            tonalElevation = 0.dp
-                        ) {
-                            AsyncImage(
-                                model = currentTrack.coverUrl,
-                                contentDescription = currentTrack.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    } else {
-                        // Video mode: 16:9 video-style visualizer canvas with animated equalizer & overlay controls
-                        val availableW = (viewportMaxW - 32.dp).coerceAtLeast(160.dp)
-                        val availableH = (viewportMaxH - 16.dp).coerceAtLeast(90.dp)
-                        val videoW = minOf(availableW, availableH * (16f / 9f))
-                        val videoH = videoW * (9f / 16f)
-
-                        VideoViewportCanvas(
+            if (layout.useTwoPanePlayer && layout.foldPosture == FoldPosture.TABLETOP) {
+                // FOLDABLE TABLETOP POSTURE: Artwork above hinge, controls below hinge
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PlayerArtworkOrVideoViewport(
                             track = currentTrack,
+                            isVideoMode = isVideoMode,
                             isPlaying = isPlaying,
                             isBuffering = isBuffering,
+                            artworkScale = artworkScale,
                             waveformBars = waveformBars,
                             progressFraction = progressFraction,
-                            showOverlay = showVideoOverlay,
-                            onToggleOverlay = { showVideoOverlay = !showVideoOverlay },
+                            showVideoOverlay = showVideoOverlay,
+                            onToggleVideoOverlay = { showVideoOverlay = !showVideoOverlay },
                             onTogglePlayPause = { PlayerManager.togglePlayPause() },
                             onPrevious = { PlayerManager.playPrevious() },
                             onNext = { PlayerManager.playNext() },
-                            modifier = Modifier
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                                .width(videoW)
-                                .height(videoH)
+                            maxW = maxWidth,
+                            maxH = maxHeight
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .widthIn(max = 560.dp)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        PlayerMetadataHeader(
+                            track = currentTrack,
+                            isLiked = isLiked,
+                            onToggleLike = {
+                                WatchPageStateHolder.clearDislike(currentTrack.id)
+                                PlayerManager.toggleLike(currentTrack.id)
+                            }
+                        )
+                        AppleLinearSeekBar(
+                            positionMs = positionMs,
+                            durationMs = effectiveDurationMs,
+                            accentColor = colors.accent,
+                            onSeekTo = { PlayerManager.seekTo(it) }
+                        )
+                        PlayerControlsRow(
+                            isPlaying = isPlaying,
+                            isBuffering = isBuffering,
+                            isShuffle = isShuffle,
+                            isRepeat = isRepeat,
+                            isRepeatOne = repeatOneMode,
+                            onShuffleClick = { PlayerManager.toggleShuffle() },
+                            onPreviousClick = { PlayerManager.playPrevious() },
+                            onPlayPauseClick = { PlayerManager.togglePlayPause() },
+                            onNextClick = { PlayerManager.playNext() },
+                            onRepeatClick = { cycleRepeatMode() }
+                        )
+                        DockedPlayerBottomSheetBar(
+                            selectedTab = activeSheetTab,
+                            isSheetOpen = isBottomSheetOpen,
+                            onOpenTab = { tab ->
+                                activeSheetTab = tab
+                                isBottomSheetOpen = true
+                            },
+                            onSwipeUp = { isBottomSheetOpen = true },
+                            includeNavInsets = false
                         )
                     }
                 }
-            }
+            } else if (layout.useTwoPanePlayer) {
+                // TWO-PANE CINEMA LAYOUT (Foldable Book/Flat, Tablet, Desktop)
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = layout.horizontalPadding, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(28.dp)
+                ) {
+                    // Left pane: Artwork + Metadata + Actions + Seek + Transport
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        BoxWithConstraints(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            PlayerArtworkOrVideoViewport(
+                                track = currentTrack,
+                                isVideoMode = isVideoMode,
+                                isPlaying = isPlaying,
+                                isBuffering = isBuffering,
+                                artworkScale = artworkScale,
+                                waveformBars = waveformBars,
+                                progressFraction = progressFraction,
+                                showVideoOverlay = showVideoOverlay,
+                                onToggleVideoOverlay = { showVideoOverlay = !showVideoOverlay },
+                                onTogglePlayPause = { PlayerManager.togglePlayPause() },
+                                onPrevious = { PlayerManager.playPrevious() },
+                                onNext = { PlayerManager.playNext() },
+                                maxW = maxWidth,
+                                maxH = maxHeight
+                            )
+                        }
 
-            // 4. Song Metadata Row (current_song_view, paddingHorizontal = 28.dp)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 28.dp),
-                horizontalAlignment = Alignment.Start
-            ) {
-                Text(
-                    text = currentTrack.title,
-                    style = YtmEntityHeaderTitle,
-                    color = YtmWhite,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = currentTrack.artist,
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp,
-                    color = YtmWhite67,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+                        Spacer(modifier = Modifier.height(12.dp))
 
-            Spacer(modifier = Modifier.height(14.dp))
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = 520.dp)
+                                .fillMaxWidth()
+                        ) {
+                            PlayerMetadataHeader(
+                                track = currentTrack,
+                                isLiked = isLiked,
+                                onToggleLike = {
+                                    WatchPageStateHolder.clearDislike(currentTrack.id)
+                                    PlayerManager.toggleLike(currentTrack.id)
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            PlayerActionPillBar(
+                                track = currentTrack,
+                                isLiked = isLiked,
+                                isDisliked = isDisliked,
+                                isDownloaded = isDownloaded,
+                                downloadProgress = currentDownloadProgress,
+                                isSaved = isSaved,
+                                isStartingRadio = isStartingRadio,
+                                horizontalPadding = 0.dp,
+                                onToggleLike = {
+                                    WatchPageStateHolder.clearDislike(currentTrack.id)
+                                    PlayerManager.toggleLike(currentTrack.id)
+                                },
+                                onToggleDislike = { WatchPageStateHolder.toggleDislike(currentTrack.id) },
+                                onLyricsClick = { activeSheetTab = WatchSheetTab.LYRICS },
+                                onSaveClick = { showSaveSheet = true },
+                                onShareClick = { shareTrack(currentTrack) },
+                                onDownloadClick = { PlayerManager.toggleDownload(context, currentTrack) },
+                                onRadioClick = { startRadioForTrack(currentTrack) }
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            AppleLinearSeekBar(
+                                positionMs = positionMs,
+                                durationMs = effectiveDurationMs,
+                                accentColor = colors.accent,
+                                onSeekTo = { PlayerManager.seekTo(it) },
+                                horizontalPadding = 0.dp
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            PlayerControlsRow(
+                                isPlaying = isPlaying,
+                                isBuffering = isBuffering,
+                                isShuffle = isShuffle,
+                                isRepeat = isRepeat,
+                                isRepeatOne = repeatOneMode,
+                                onShuffleClick = { PlayerManager.toggleShuffle() },
+                                onPreviousClick = { PlayerManager.playPrevious() },
+                                onPlayPauseClick = { PlayerManager.togglePlayPause() },
+                                onNextClick = { PlayerManager.playNext() },
+                                onRepeatClick = { cycleRepeatMode() },
+                                horizontalPadding = 0.dp
+                            )
+                        }
+                    }
 
-            // 5. Horizontal Scrollable Action Pill Bar (video_action_bar.eml-js, height = 48.dp)
-            PlayerActionPillBar(
-                track = currentTrack,
-                isLiked = isLiked,
-                isDisliked = isDisliked,
-                isDownloaded = isDownloaded,
-                downloadProgress = currentDownloadProgress,
-                isSaved = isSaved,
-                isStartingRadio = isStartingRadio,
-                onToggleLike = {
-                    WatchPageStateHolder.clearDislike(currentTrack.id)
-                    PlayerManager.toggleLike(currentTrack.id)
-                },
-                onToggleDislike = {
-                    WatchPageStateHolder.toggleDislike(currentTrack.id)
-                },
-                onLyricsClick = {
-                    activeSheetTab = WatchSheetTab.LYRICS
-                    isBottomSheetOpen = true
-                },
-                onSaveClick = { showSaveSheet = true },
-                onShareClick = { shareTrack(currentTrack) },
-                onDownloadClick = { PlayerManager.toggleDownload(context, currentTrack) },
-                onRadioClick = { startRadioForTrack(currentTrack) }
-            )
+                    // Right pane: Persistent Clear Liquid Glass panel (Up Next | Lyrics | Related)
+                    AppleGlassSurface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        variant = GlassVariant.CLEAR,
+                        shape = RoundedCornerShape(24.dp),
+                        elevation = 16.dp
+                    ) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0x26FFFFFF))
+                                    .padding(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                WatchSheetTab.entries.forEach { tab ->
+                                    val selected = activeSheetTab == tab
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (selected) Color(0x38FFFFFF) else Color.Transparent)
+                                            .clickable { activeSheetTab = tab }
+                                            .padding(vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = tab.label,
+                                            style = type.subhead,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (selected) MediaControlWhite else MediaControlSecondary,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
 
-            Spacer(modifier = Modifier.height(14.dp))
+                            HorizontalDivider(thickness = 0.5.dp, color = Color(0x24FFFFFF))
 
-            // 6. Linear Seek Bar (MusicPlaybackControlsTimeBar, paddingHorizontal = 28.dp)
-            YtmLinearSeekBar(
-                positionMs = positionMs,
-                durationMs = effectiveDurationMs,
-                onSeekTo = { targetMs -> PlayerManager.seekTo(targetMs) }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // 7. Playback Controls Row (controls_container, paddingHorizontal = 20.dp)
-            PlayerControlsRow(
-                isPlaying = isPlaying,
-                isBuffering = isBuffering,
-                isShuffle = isShuffle,
-                isRepeat = isRepeat,
-                isRepeatOne = repeatOneMode,
-                onShuffleClick = { PlayerManager.toggleShuffle() },
-                onPreviousClick = { PlayerManager.playPrevious() },
-                onPlayPauseClick = { PlayerManager.togglePlayPause() },
-                onNextClick = { PlayerManager.playNext() },
-                onRepeatClick = { cycleRepeatMode() }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // 8. Bottom Sheet Tab Bar (player_bottom_sheet)
-            DockedPlayerBottomSheetBar(
-                selectedTab = activeSheetTab,
-                isSheetOpen = isBottomSheetOpen,
-                onOpenTab = { tab ->
-                    activeSheetTab = tab
-                    isBottomSheetOpen = true
-                },
-                onSwipeUp = {
-                    isBottomSheetOpen = true
+                            Box(modifier = Modifier.weight(1f)) {
+                                when (activeSheetTab) {
+                                    WatchSheetTab.UP_NEXT -> SharedUpNextTabContent(
+                                        currentTrack = currentTrack,
+                                        queue = queue,
+                                        queueIndex = queueIndex,
+                                        contextLabel = queueContextLabel,
+                                        onPlayQueueIndex = { idx, list ->
+                                            if (idx in list.indices) PlayerManager.playTrack(list[idx], list)
+                                        },
+                                        onSaveClick = { showSaveSheet = true },
+                                        onDarkMediaSurface = true
+                                    )
+                                    WatchSheetTab.LYRICS -> SharedLyricsTabContent(
+                                        lyrics = lyrics,
+                                        isLoading = isLyricsLoading,
+                                        currentPositionMs = positionMs,
+                                        onSeekToMs = { PlayerManager.seekTo(it) },
+                                        onShareLyrics = { shareLyrics() },
+                                        onDarkMediaSurface = true,
+                                        fadeBackgroundColor = Color.Transparent
+                                    )
+                                    WatchSheetTab.RELATED -> SharedRelatedTabContent(
+                                        relatedTracks = relatedTracks,
+                                        relatedArtists = relatedArtists,
+                                        isLoading = isRelatedLoading,
+                                        onTrackClick = { clicked ->
+                                            val playList = relatedTracks.ifEmpty { listOf(clicked) }
+                                            PlayerManager.playTrack(clicked, playList)
+                                        },
+                                        onArtistClick = { artist ->
+                                            coroutineScope.launch {
+                                                val res = musicRepo.search(artist.name)
+                                                val tracks = res.getOrDefault(emptyList())
+                                                tracks.firstOrNull()?.let { first ->
+                                                    queueContextLabel = "${artist.name} Mix"
+                                                    PlayerManager.playTrack(first, tracks)
+                                                }
+                                            }
+                                        },
+                                        onDarkMediaSurface = true
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-            )
+            } else {
+                // COMPACT MOBILE SINGLE-COLUMN NOW PLAYING
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    PlayerArtworkOrVideoViewport(
+                        track = currentTrack,
+                        isVideoMode = isVideoMode,
+                        isPlaying = isPlaying,
+                        isBuffering = isBuffering,
+                        artworkScale = artworkScale,
+                        waveformBars = waveformBars,
+                        progressFraction = progressFraction,
+                        showVideoOverlay = showVideoOverlay,
+                        onToggleVideoOverlay = { showVideoOverlay = !showVideoOverlay },
+                        onTogglePlayPause = { PlayerManager.togglePlayPause() },
+                        onPrevious = { PlayerManager.playPrevious() },
+                        onNext = { PlayerManager.playNext() },
+                        maxW = maxWidth,
+                        maxH = maxHeight
+                    )
+                }
+
+                PlayerMetadataHeader(
+                    track = currentTrack,
+                    isLiked = isLiked,
+                    onToggleLike = {
+                        WatchPageStateHolder.clearDislike(currentTrack.id)
+                        PlayerManager.toggleLike(currentTrack.id)
+                    },
+                    modifier = Modifier.padding(horizontal = 24.dp)
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                PlayerActionPillBar(
+                    track = currentTrack,
+                    isLiked = isLiked,
+                    isDisliked = isDisliked,
+                    isDownloaded = isDownloaded,
+                    downloadProgress = currentDownloadProgress,
+                    isSaved = isSaved,
+                    isStartingRadio = isStartingRadio,
+                    horizontalPadding = 24.dp,
+                    onToggleLike = {
+                        WatchPageStateHolder.clearDislike(currentTrack.id)
+                        PlayerManager.toggleLike(currentTrack.id)
+                    },
+                    onToggleDislike = { WatchPageStateHolder.toggleDislike(currentTrack.id) },
+                    onLyricsClick = {
+                        activeSheetTab = WatchSheetTab.LYRICS
+                        isBottomSheetOpen = true
+                    },
+                    onSaveClick = { showSaveSheet = true },
+                    onShareClick = { shareTrack(currentTrack) },
+                    onDownloadClick = { PlayerManager.toggleDownload(context, currentTrack) },
+                    onRadioClick = { startRadioForTrack(currentTrack) }
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                AppleLinearSeekBar(
+                    positionMs = positionMs,
+                    durationMs = effectiveDurationMs,
+                    accentColor = colors.accent,
+                    onSeekTo = { PlayerManager.seekTo(it) },
+                    horizontalPadding = 24.dp
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                PlayerControlsRow(
+                    isPlaying = isPlaying,
+                    isBuffering = isBuffering,
+                    isShuffle = isShuffle,
+                    isRepeat = isRepeat,
+                    isRepeatOne = repeatOneMode,
+                    onShuffleClick = { PlayerManager.toggleShuffle() },
+                    onPreviousClick = { PlayerManager.playPrevious() },
+                    onPlayPauseClick = { PlayerManager.togglePlayPause() },
+                    onNextClick = { PlayerManager.playNext() },
+                    onRepeatClick = { cycleRepeatMode() },
+                    horizontalPadding = 20.dp
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                DockedPlayerBottomSheetBar(
+                    selectedTab = activeSheetTab,
+                    isSheetOpen = isBottomSheetOpen,
+                    onOpenTab = { tab ->
+                        activeSheetTab = tab
+                        isBottomSheetOpen = true
+                    },
+                    onSwipeUp = { isBottomSheetOpen = true },
+                    includeNavInsets = true
+                )
+            }
         }
 
-        // Expanded Bottom Sheet: UP NEXT | LYRICS | RELATED
+        // Expanded Bottom Sheet: Up Next | Lyrics | Related (Compact / Tabletop)
         if (isBottomSheetOpen) {
             ModalBottomSheet(
                 onDismissRequest = { isBottomSheetOpen = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = YtmGrey11,
-                contentColor = YtmWhite,
+                containerColor = colors.bgElevated,
+                contentColor = colors.labelPrimary,
                 tonalElevation = 0.dp,
-                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+                shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
                 dragHandle = {
                     Box(
                         modifier = Modifier
-                            .padding(top = 12.dp, bottom = 8.dp)
-                            .width(40.dp)
+                            .padding(top = 10.dp, bottom = 6.dp)
+                            .width(36.dp)
                             .height(4.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(YtmWhite.copy(alpha = 0.3f))
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(colors.labelTertiary.copy(alpha = 0.4f))
                     )
                 }
             ) {
@@ -784,8 +856,8 @@ fun FullPlayerScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .fillMaxHeight(0.88f)
+                        .navigationBarsPadding()
                 ) {
-                    // Compact docked mini-player header inside expanded sheet (tap to collapse sheet)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -799,157 +871,131 @@ fun FullPlayerScreen(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(44.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(YtmGrey13)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.bgTertiary)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = currentTrack.title,
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp,
-                                color = YtmWhite,
+                                style = type.subhead,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.labelPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = currentTrack.artist,
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 13.sp,
-                                color = YtmWhite67,
+                                style = type.footnote,
+                                color = colors.labelSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        IconButton(onClick = { PlayerManager.togglePlayPause() }) {
+                        IconButton(
+                            onClick = { PlayerManager.togglePlayPause() },
+                            modifier = Modifier.size(44.dp)
+                        ) {
                             Icon(
                                 imageVector = if (isPlaying) YtmIcons.Pause24 else YtmIcons.Play24,
                                 contentDescription = if (isPlaying) "Pause" else "Play",
-                                tint = YtmWhite,
-                                modifier = Modifier.size(24.dp)
+                                tint = colors.labelPrimary,
+                                modifier = Modifier.size(22.dp)
                             )
+                        }
+                        TextButton(onClick = { isBottomSheetOpen = false }) {
+                            Text("Close", color = colors.accent, fontWeight = FontWeight.SemiBold)
                         }
                     }
 
-                    // 3 Equal-Width Sheet Tabs
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(44.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.bgTertiary)
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         WatchSheetTab.entries.forEach { tab ->
                             val isSelected = activeSheetTab == tab
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .fillMaxHeight()
-                                    .clickable { activeSheetTab = tab },
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(if (isSelected) colors.bgSecondary else Color.Transparent)
+                                    .clickable { activeSheetTab = tab }
+                                    .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = tab.label,
-                                    fontFamily = YouTubeSansFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 14.sp,
-                                    color = if (isSelected) YtmWhite else YtmWhite67,
+                                    style = type.subhead,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) colors.labelPrimary else colors.labelSecondary,
                                     maxLines = 1
                                 )
-                                if (isSelected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .fillMaxWidth(0.7f)
-                                            .height(2.dp)
-                                            .background(YtmWhite)
-                                    )
-                                }
                             }
                         }
                     }
 
-                    // Hairline divider (player_tab_divider)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(YtmWhite10)
-                    )
+                    HorizontalDivider(thickness = 0.5.dp, color = colors.separator)
 
                     when (activeSheetTab) {
-                        WatchSheetTab.UP_NEXT -> {
-                            UpNextTabContent(
-                                currentTrack = currentTrack,
-                                queue = queue,
-                                queueIndex = queueIndex,
-                                contextLabel = queueContextLabel,
-                                onPlayQueueIndex = { idx, list ->
-                                    if (idx in list.indices) {
-                                        PlayerManager.playTrack(list[idx], list)
-                                    }
-                                },
-                                onSaveClick = { showSaveSheet = true }
-                            )
-                        }
-
-                        WatchSheetTab.LYRICS -> {
-                            LyricsTabContent(
-                                lyrics = lyrics,
-                                isLoading = isLyricsLoading,
-                                currentPositionMs = positionMs,
-                                onSeekToMs = { seekMs -> PlayerManager.seekTo(seekMs) },
-                                onShareLyrics = {
-                                    val preview = lyrics.take(4).joinToString("\n") { it.text }
-                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                        putExtra(
-                                            Intent.EXTRA_TEXT,
-                                            "\"$preview\"\n— ${currentTrack.title} by ${currentTrack.artist}"
-                                        )
-                                        type = "text/plain"
-                                    }
-                                    context.startActivity(Intent.createChooser(sendIntent, "Share Lyrics"))
-                                }
-                            )
-                        }
-
-                        WatchSheetTab.RELATED -> {
-                            RelatedTabContent(
-                                relatedTracks = relatedTracks,
-                                relatedArtists = relatedArtists,
-                                isLoading = isRelatedLoading,
-                                onTrackClick = { clicked ->
-                                    val playList = if (relatedTracks.isNotEmpty()) relatedTracks else listOf(clicked)
-                                    PlayerManager.playTrack(clicked, playList)
-                                },
-                                onArtistClick = { artist ->
-                                    coroutineScope.launch {
-                                        val res = musicRepo.search(artist.name)
-                                        val tracks = res.getOrDefault(emptyList())
-                                        val first = tracks.firstOrNull()
-                                        if (first != null) {
-                                            queueContextLabel = "${artist.name} Mix"
-                                            PlayerManager.playTrack(first, tracks)
-                                        }
+                        WatchSheetTab.UP_NEXT -> SharedUpNextTabContent(
+                            currentTrack = currentTrack,
+                            queue = queue,
+                            queueIndex = queueIndex,
+                            contextLabel = queueContextLabel,
+                            onPlayQueueIndex = { idx, list ->
+                                if (idx in list.indices) PlayerManager.playTrack(list[idx], list)
+                            },
+                            onSaveClick = { showSaveSheet = true },
+                            onDarkMediaSurface = false
+                        )
+                        WatchSheetTab.LYRICS -> SharedLyricsTabContent(
+                            lyrics = lyrics,
+                            isLoading = isLyricsLoading,
+                            currentPositionMs = positionMs,
+                            onSeekToMs = { PlayerManager.seekTo(it) },
+                            onShareLyrics = { shareLyrics() },
+                            onDarkMediaSurface = false,
+                            fadeBackgroundColor = colors.bgElevated
+                        )
+                        WatchSheetTab.RELATED -> SharedRelatedTabContent(
+                            relatedTracks = relatedTracks,
+                            relatedArtists = relatedArtists,
+                            isLoading = isRelatedLoading,
+                            onTrackClick = { clicked ->
+                                val playList = relatedTracks.ifEmpty { listOf(clicked) }
+                                PlayerManager.playTrack(clicked, playList)
+                            },
+                            onArtistClick = { artist ->
+                                coroutineScope.launch {
+                                    val res = musicRepo.search(artist.name)
+                                    val tracks = res.getOrDefault(emptyList())
+                                    tracks.firstOrNull()?.let { first ->
+                                        queueContextLabel = "${artist.name} Mix"
+                                        PlayerManager.playTrack(first, tracks)
                                     }
                                 }
-                            )
-                        }
+                            },
+                            onDarkMediaSurface = false
+                        )
                     }
                 }
             }
         }
 
-        // Overflow Menu Bottom Sheet (YtmGrey11)
+        // Overflow Menu Sheet
         if (showOverflowSheet) {
             ModalBottomSheet(
                 onDismissRequest = { showOverflowSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = YtmGrey11,
-                contentColor = YtmWhite,
+                containerColor = colors.bgElevated,
+                contentColor = colors.labelPrimary,
                 tonalElevation = 0.dp,
-                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
             ) {
                 TrackOverflowMenuContent(
                     track = currentTrack,
@@ -976,7 +1022,9 @@ fun FullPlayerScreen(
                     onViewLyrics = {
                         showOverflowSheet = false
                         activeSheetTab = WatchSheetTab.LYRICS
-                        isBottomSheetOpen = true
+                        if (!layout.useTwoPanePlayer || layout.foldPosture == FoldPosture.TABLETOP) {
+                            isBottomSheetOpen = true
+                        }
                     },
                     onShare = {
                         showOverflowSheet = false
@@ -987,7 +1035,6 @@ fun FullPlayerScreen(
             }
         }
 
-        // Save to Playlist Bottom Sheet
         if (showSaveSheet) {
             SaveToPlaylistBottomSheet(
                 track = currentTrack,
@@ -995,7 +1042,6 @@ fun FullPlayerScreen(
             )
         }
 
-        // Sleep Timer Dialog
         if (showSleepTimerDialog) {
             SleepTimerDialog(
                 currentRemainingSec = sleepTimerSec,
@@ -1019,34 +1065,41 @@ fun FullPlayerScreen(
             )
         }
 
-        // Cast / Device Picker Sheet
         if (showCastSheet) {
             ModalBottomSheet(
                 onDismissRequest = { showCastSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = YtmGrey11,
-                contentColor = YtmWhite,
+                containerColor = colors.bgElevated,
+                contentColor = colors.labelPrimary,
                 tonalElevation = 0.dp,
-                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .navigationBarsPadding()
                         .padding(horizontal = 20.dp, vertical = 12.dp)
                 ) {
-                    Text(
-                        text = "Connect to a device",
-                        fontFamily = YouTubeSansFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        color = YtmWhite
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Audio Output",
+                            style = type.title3,
+                            color = colors.labelPrimary
+                        )
+                        TextButton(onClick = { showCastSheet = false }) {
+                            Text("Close", color = colors.accent, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(YtmWhite10)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.bgTertiary)
                             .clickable { showCastSheet = false }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -1054,40 +1107,150 @@ fun FullPlayerScreen(
                         Icon(
                             imageVector = YtmIcons.Headset24,
                             contentDescription = null,
-                            tint = YtmWhite,
+                            tint = colors.accent,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "This phone",
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 15.sp,
-                                color = YtmWhite
+                                text = "This Device",
+                                style = type.headline,
+                                color = colors.labelPrimary
                             )
                             Text(
-                                text = "Active playback device",
-                                fontSize = 12.sp,
-                                color = YtmBlue02
+                                text = "Active playback output",
+                                style = type.footnote,
+                                color = colors.accent
                             )
                         }
                         Icon(
                             imageVector = YtmIcons.Check24,
                             contentDescription = "Selected",
-                            tint = YtmBlue02,
+                            tint = colors.accent,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Bluetooth speakers and Chromecast devices connected in Android system audio will play automatically.",
-                        fontSize = 12.sp,
-                        color = YtmWhite67
+                        text = "Bluetooth headphones, AirPlay/Cast speakers, and USB DACs connected in Android system audio play automatically.",
+                        style = type.footnote,
+                        color = colors.labelSecondary
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlayerArtworkOrVideoViewport(
+    track: Track,
+    isVideoMode: Boolean,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    artworkScale: Float,
+    waveformBars: List<Float>,
+    progressFraction: Float,
+    showVideoOverlay: Boolean,
+    onToggleVideoOverlay: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    maxW: androidx.compose.ui.unit.Dp,
+    maxH: androidx.compose.ui.unit.Dp
+) {
+    AnimatedContent(
+        targetState = isVideoMode,
+        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
+        label = "songVideoViewport"
+    ) { video ->
+        if (!video) {
+            val artSize = minOf(maxW - 48.dp, maxH - 12.dp).coerceAtLeast(136.dp)
+            Surface(
+                modifier = Modifier
+                    .padding(horizontal = 24.dp, vertical = 6.dp)
+                    .size(artSize)
+                    .graphicsLayer {
+                        scaleX = artworkScale
+                        scaleY = artworkScale
+                    },
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF161619),
+                shadowElevation = 24.dp,
+                tonalElevation = 0.dp
+            ) {
+                AsyncImage(
+                    model = track.coverUrl,
+                    contentDescription = track.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        } else {
+            val availableW = (maxW - 24.dp).coerceAtLeast(160.dp)
+            val availableH = (maxH - 12.dp).coerceAtLeast(90.dp)
+            val videoW = minOf(availableW, availableH * (16f / 9f))
+            val videoH = videoW * (9f / 16f)
+
+            VideoViewportCanvas(
+                track = track,
+                isPlaying = isPlaying,
+                isBuffering = isBuffering,
+                waveformBars = waveformBars,
+                progressFraction = progressFraction,
+                showOverlay = showVideoOverlay,
+                onToggleOverlay = onToggleVideoOverlay,
+                onTogglePlayPause = onTogglePlayPause,
+                onPrevious = onPrevious,
+                onNext = onNext,
+                modifier = Modifier
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .width(videoW)
+                    .height(videoH)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerMetadataHeader(
+    track: Track,
+    isLiked: Boolean,
+    onToggleLike: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val type = AppleTheme.typography
+    val colors = AppleTheme.colors
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = track.title,
+                style = type.title2,
+                color = MediaControlWhite,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = track.artist,
+                style = type.callout,
+                color = MediaControlSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        AppleCircleIconButton(
+            icon = if (isLiked) YtmIcons.ThumbUpFilled else YtmIcons.ThumbUpOutline,
+            contentDescription = if (isLiked) "Unlike" else "Like",
+            onClick = onToggleLike,
+            onDarkMediaSurface = true,
+            tint = if (isLiked) colors.accent else MediaControlWhite
+        )
     }
 }
 
@@ -1102,27 +1265,22 @@ private fun PlayerTopBar(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
         val showBalancingSpacer = maxWidth >= 392.dp
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
+            AppleCircleIconButton(
+                icon = YtmIcons.ChevronDown24,
+                contentDescription = "Minimize player",
                 onClick = onCollapse,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = YtmIcons.ChevronDown24,
-                    contentDescription = "Minimize",
-                    tint = YtmWhite,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+                onDarkMediaSurface = true
+            )
 
             if (showBalancingSpacer) {
-                Spacer(modifier = Modifier.size(48.dp))
+                Spacer(modifier = Modifier.size(44.dp))
             }
 
             Box(
@@ -1135,27 +1293,18 @@ private fun PlayerTopBar(
                 )
             }
 
-            IconButton(
-                onClick = onCastClick,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = YtmIcons.Cast24,
-                    contentDescription = "Cast",
-                    tint = YtmWhite,
-                    modifier = Modifier.size(24.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppleCircleIconButton(
+                    icon = YtmIcons.Cast24,
+                    contentDescription = "Audio output",
+                    onClick = onCastClick,
+                    onDarkMediaSurface = true
                 )
-            }
-
-            IconButton(
-                onClick = onOverflowClick,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = YtmIcons.OverflowVertical24,
-                    contentDescription = "Menu",
-                    tint = YtmWhite,
-                    modifier = Modifier.size(24.dp)
+                AppleCircleIconButton(
+                    icon = YtmIcons.OverflowVertical24,
+                    contentDescription = "More options",
+                    onClick = onOverflowClick,
+                    onDarkMediaSurface = true
                 )
             }
         }
@@ -1167,31 +1316,31 @@ private fun AudioVideoSwitcherPill(
     isVideoMode: Boolean,
     onSelectMode: (Boolean) -> Unit
 ) {
-    val segmentWidth = 82.dp
+    val segmentWidth = 84.dp
     val totalWidth = segmentWidth * 2
-    val pillHeight = 36.dp
+    val pillHeight = 38.dp
     val indicatorOffset by animateDpAsState(
         targetValue = if (isVideoMode) segmentWidth else 0.dp,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "avSwitcherOffset"
     )
 
-    Box(
+    AppleGlassSurface(
         modifier = Modifier
             .width(totalWidth)
-            .height(pillHeight)
-            .clip(RoundedCornerShape(100.dp))
-            .background(Color(0xFF1A1A1A))
-            .border(1.dp, YtmWhite10, RoundedCornerShape(100.dp))
+            .height(pillHeight),
+        variant = GlassVariant.CLEAR,
+        shape = RoundedCornerShape(100.dp),
+        elevation = 8.dp
     ) {
-        // Active sliding inner pill (#FF282828)
         Box(
             modifier = Modifier
                 .offset(x = indicatorOffset)
                 .width(segmentWidth)
                 .fillMaxHeight()
+                .padding(3.dp)
                 .clip(RoundedCornerShape(100.dp))
-                .background(Color(0xFF282828))
+                .background(Color(0x38FFFFFF))
         )
 
         Row(
@@ -1212,16 +1361,15 @@ private fun AudioVideoSwitcherPill(
                 Icon(
                     imageVector = YtmIcons.Headset24,
                     contentDescription = null,
-                    tint = if (!isVideoMode) YtmWhite else YtmWhite70,
+                    tint = if (!isVideoMode) MediaControlWhite else MediaControlSecondary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = "Song",
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
-                    color = if (!isVideoMode) YtmWhite else YtmWhite70,
+                    color = if (!isVideoMode) MediaControlWhite else MediaControlSecondary,
                     maxLines = 1
                 )
             }
@@ -1240,16 +1388,15 @@ private fun AudioVideoSwitcherPill(
                 Icon(
                     imageVector = YtmIcons.Video24,
                     contentDescription = null,
-                    tint = if (isVideoMode) YtmWhite else YtmWhite70,
+                    tint = if (isVideoMode) MediaControlWhite else MediaControlSecondary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = "Video",
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
-                    color = if (isVideoMode) YtmWhite else YtmWhite70,
+                    color = if (isVideoMode) MediaControlWhite else MediaControlSecondary,
                     maxLines = 1
                 )
             }
@@ -1271,6 +1418,7 @@ private fun VideoViewportCanvas(
     onNext: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = AppleTheme.colors
     val infiniteTransition = rememberInfiniteTransition(label = "videoEq")
     val phase by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -1289,15 +1437,15 @@ private fun VideoViewportCanvas(
 
     Surface(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onToggleOverlay
             ),
-        shape = RoundedCornerShape(12.dp),
-        color = YtmPureBlack,
-        shadowElevation = 18.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFF0A0A0C),
+        shadowElevation = 20.dp,
         tonalElevation = 0.dp
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -1313,22 +1461,16 @@ private fun VideoViewportCanvas(
                     }
             )
 
-            // Dark video-canvas scrim
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0x66000000),
-                                Color(0x8C000000),
-                                Color(0xCC000000)
-                            )
+                            colors = listOf(Color(0x66000000), Color(0x8C000000), Color(0xCC000000))
                         )
                     )
             )
 
-            // Animated equalizer / waveform visualizer bars
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1359,9 +1501,9 @@ private fun VideoViewportCanvas(
                     val y = size.height - barH
                     val normPos = i.toFloat() / count.toFloat()
                     val color = if (normPos <= progressFraction) {
-                        YtmWhite.copy(alpha = 0.92f)
+                        colors.accent.copy(alpha = 0.95f)
                     } else {
-                        YtmWhite.copy(alpha = 0.32f)
+                        MediaControlWhite.copy(alpha = 0.35f)
                     }
                     drawRoundRect(
                         color = color,
@@ -1372,14 +1514,13 @@ private fun VideoViewportCanvas(
                 }
             }
 
-            // Top-left VIDEO • HD badge
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(10.dp),
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = Color(0x99000000),
-                border = BorderStroke(1.dp, YtmWhite20)
+                border = BorderStroke(0.5.dp, Color(0x33FFFFFF))
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -1389,20 +1530,18 @@ private fun VideoViewportCanvas(
                         modifier = Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(YtmRedAccent)
+                            .background(colors.accent)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "VIDEO • HD",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
-                        color = YtmWhite
+                        color = MediaControlWhite
                     )
                 }
             }
 
-            // Centered tap-to-toggle overlay playback controls
             AnimatedVisibility(
                 visible = showOverlay,
                 enter = fadeIn(tween(150)),
@@ -1419,14 +1558,11 @@ private fun VideoViewportCanvas(
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(
-                            onClick = onPrevious,
-                            modifier = Modifier.size(48.dp)
-                        ) {
+                        IconButton(onClick = onPrevious, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 imageVector = YtmIcons.SkipPrevious36,
                                 contentDescription = "Previous track",
-                                tint = YtmWhite,
+                                tint = MediaControlWhite,
                                 modifier = Modifier.size(32.dp)
                             )
                         }
@@ -1435,13 +1571,13 @@ private fun VideoViewportCanvas(
                             onClick = onTogglePlayPause,
                             shape = CircleShape,
                             color = Color(0x99000000),
-                            border = BorderStroke(1.dp, YtmWhite20),
+                            border = BorderStroke(0.5.dp, Color(0x4DFFFFFF)),
                             modifier = Modifier.size(56.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (isBuffering && !isPlaying) {
                                     CircularProgressIndicator(
-                                        color = YtmWhite,
+                                        color = MediaControlWhite,
                                         strokeWidth = 2.5.dp,
                                         modifier = Modifier.size(26.dp)
                                     )
@@ -1449,21 +1585,18 @@ private fun VideoViewportCanvas(
                                     Icon(
                                         imageVector = if (isPlaying) YtmIcons.Pause36 else YtmIcons.Play36,
                                         contentDescription = if (isPlaying) "Pause" else "Play",
-                                        tint = YtmWhite,
+                                        tint = MediaControlWhite,
                                         modifier = Modifier.size(32.dp)
                                     )
                                 }
                             }
                         }
 
-                        IconButton(
-                            onClick = onNext,
-                            modifier = Modifier.size(48.dp)
-                        ) {
+                        IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 imageVector = YtmIcons.SkipNext36,
                                 contentDescription = "Next track",
-                                tint = YtmWhite,
+                                tint = MediaControlWhite,
                                 modifier = Modifier.size(32.dp)
                             )
                         }
@@ -1471,19 +1604,18 @@ private fun VideoViewportCanvas(
                 }
             }
 
-            // Bottom subtle video timeline bar
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .height(2.dp)
-                    .background(YtmWhite20)
+                    .height(2.5.dp)
+                    .background(Color(0x33FFFFFF))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
                         .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
-                        .background(YtmRedAccent)
+                        .background(colors.accent)
                 )
             }
         }
@@ -1499,6 +1631,7 @@ private fun PlayerActionPillBar(
     downloadProgress: Float?,
     isSaved: Boolean,
     isStartingRadio: Boolean,
+    horizontalPadding: androidx.compose.ui.unit.Dp,
     onToggleLike: () -> Unit,
     onToggleDislike: () -> Unit,
     onLyricsClick: () -> Unit,
@@ -1507,6 +1640,7 @@ private fun PlayerActionPillBar(
     onDownloadClick: () -> Unit,
     onRadioClick: () -> Unit
 ) {
+    val colors = AppleTheme.colors
     val likeLabel = remember(track.likeCount, isLiked) {
         val baseCount = track.likeCount ?: 0L
         val effective = if (baseCount > 0L) baseCount + (if (isLiked) 1L else 0L) else 0L
@@ -1516,18 +1650,18 @@ private fun PlayerActionPillBar(
     LazyRow(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp),
-        contentPadding = PaddingValues(horizontal = 24.dp),
+            .heightIn(min = 44.dp),
+        contentPadding = PaddingValues(horizontal = horizontalPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Pill 1: Segmented Like | Dislike pill (segmented_like_dislike_button.eml-js)
         item {
             Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = YtmWhite10,
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0x24FFFFFF),
+                border = BorderStroke(0.5.dp, Color(0x2EFFFFFF)),
                 tonalElevation = 0.dp,
-                modifier = Modifier.height(36.dp)
+                modifier = Modifier.height(38.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1543,16 +1677,15 @@ private fun PlayerActionPillBar(
                         Icon(
                             imageVector = if (isLiked) YtmIcons.ThumbUpFilled else YtmIcons.ThumbUpOutline,
                             contentDescription = "Like",
-                            tint = YtmWhite,
+                            tint = if (isLiked) colors.accent else MediaControlWhite,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = likeLabel,
-                            fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Medium,
                             fontSize = 14.sp,
-                            color = YtmWhite,
+                            color = MediaControlWhite,
                             maxLines = 1
                         )
                     }
@@ -1561,7 +1694,7 @@ private fun PlayerActionPillBar(
                         modifier = Modifier
                             .width(1.dp)
                             .height(18.dp)
-                            .background(YtmWhite20)
+                            .background(Color(0x33FFFFFF))
                     )
 
                     Box(
@@ -1574,7 +1707,7 @@ private fun PlayerActionPillBar(
                         Icon(
                             imageVector = if (isDisliked) YtmIcons.ThumbDownFilled else YtmIcons.ThumbDownOutline,
                             contentDescription = "Dislike",
-                            tint = YtmWhite,
+                            tint = MediaControlWhite,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -1582,42 +1715,28 @@ private fun PlayerActionPillBar(
             }
         }
 
-        // Pill 2: Lyrics
         item {
-            ActionPillChip(
-                icon = YtmIcons.LyricsBubble24,
-                label = "Lyrics",
-                onClick = onLyricsClick
-            )
+            ActionPillChip(icon = YtmIcons.LyricsBubble24, label = "Lyrics", onClick = onLyricsClick)
         }
-
-        // Pill 3: Save
         item {
             ActionPillChip(
                 icon = if (isSaved) YtmIcons.Check24 else YtmIcons.PlaylistAdd24,
                 label = if (isSaved) "Saved" else "Save",
+                iconTint = if (isSaved) colors.accent else MediaControlWhite,
                 onClick = onSaveClick
             )
         }
-
-        // Pill 4: Share
         item {
-            ActionPillChip(
-                icon = YtmIcons.Share24,
-                label = "Share",
-                onClick = onShareClick
-            )
+            ActionPillChip(icon = YtmIcons.Share24, label = "Share", onClick = onShareClick)
         }
-
-        // Pill 5: Download
         item {
             if (downloadProgress != null) {
                 Surface(
                     onClick = onDownloadClick,
-                    shape = RoundedCornerShape(18.dp),
-                    color = YtmWhite10,
-                    tonalElevation = 0.dp,
-                    modifier = Modifier.height(36.dp)
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0x24FFFFFF),
+                    border = BorderStroke(0.5.dp, Color(0x2EFFFFFF)),
+                    modifier = Modifier.height(38.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -1625,42 +1744,29 @@ private fun PlayerActionPillBar(
                             .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CircularProgressIndicator(
-                            color = YtmWhite,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        CircularProgressIndicator(color = MediaControlWhite, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         val pct = (downloadProgress * 100f).toInt().coerceIn(1, 99)
-                        Text(
-                            text = "Saving $pct%",
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                            color = YtmWhite,
-                            maxLines = 1
-                        )
+                        Text(text = "Saving $pct%", fontWeight = FontWeight.Medium, fontSize = 14.sp, color = MediaControlWhite, maxLines = 1)
                     }
                 }
             } else {
                 ActionPillChip(
                     icon = if (isDownloaded) YtmIcons.Downloaded24 else YtmIcons.Download24,
-                    label = if (isDownloaded) "Saved" else "Download",
-                    iconTint = if (isDownloaded) YtmGreen01 else YtmWhite,
+                    label = if (isDownloaded) "Downloaded" else "Download",
+                    iconTint = if (isDownloaded) colors.signalGreen else MediaControlWhite,
                     onClick = onDownloadClick
                 )
             }
         }
-
-        // Pill 6: Radio
         item {
             Surface(
                 onClick = onRadioClick,
                 enabled = !isStartingRadio,
-                shape = RoundedCornerShape(18.dp),
-                color = YtmWhite10,
-                tonalElevation = 0.dp,
-                modifier = Modifier.height(36.dp)
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0x24FFFFFF),
+                border = BorderStroke(0.5.dp, Color(0x2EFFFFFF)),
+                modifier = Modifier.height(38.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -1669,28 +1775,12 @@ private fun PlayerActionPillBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (isStartingRadio) {
-                        CircularProgressIndicator(
-                            color = YtmWhite,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        CircularProgressIndicator(color = MediaControlWhite, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                     } else {
-                        Icon(
-                            imageVector = YtmIcons.RadioLive24,
-                            contentDescription = null,
-                            tint = YtmWhite,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Icon(imageVector = YtmIcons.RadioLive24, contentDescription = null, tint = MediaControlWhite, modifier = Modifier.size(18.dp))
                     }
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Radio",
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = YtmWhite,
-                        maxLines = 1
-                    )
+                    Text(text = "Radio", fontWeight = FontWeight.Medium, fontSize = 14.sp, color = MediaControlWhite, maxLines = 1)
                 }
             }
         }
@@ -1701,15 +1791,16 @@ private fun PlayerActionPillBar(
 private fun ActionPillChip(
     icon: ImageVector,
     label: String,
-    iconTint: Color = YtmWhite,
+    iconTint: Color = MediaControlWhite,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = YtmWhite10,
+        shape = RoundedCornerShape(20.dp),
+        color = Color(0x24FFFFFF),
+        border = BorderStroke(0.5.dp, Color(0x2EFFFFFF)),
         tonalElevation = 0.dp,
-        modifier = Modifier.height(36.dp)
+        modifier = Modifier.height(38.dp)
     ) {
         Row(
             modifier = Modifier
@@ -1717,30 +1808,20 @@ private fun ActionPillChip(
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(18.dp)
-            )
+            Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = label,
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
-                color = YtmWhite,
-                maxLines = 1
-            )
+            Text(text = label, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = MediaControlWhite, maxLines = 1)
         }
     }
 }
 
 @Composable
-private fun YtmLinearSeekBar(
+private fun AppleLinearSeekBar(
     positionMs: Long,
     durationMs: Long,
-    onSeekTo: (Long) -> Unit
+    accentColor: Color,
+    onSeekTo: (Long) -> Unit,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 24.dp
 ) {
     var isDragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
@@ -1757,8 +1838,13 @@ private fun YtmLinearSeekBar(
         positionMs
     }
 
+    val trackHeightDp by animateDpAsState(
+        targetValue = if (isDragging) 6.dp else 3.5.dp,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "seekTrackHeight"
+    )
     val thumbDiameterDp by animateDpAsState(
-        targetValue = if (isDragging) 16.dp else 12.dp,
+        targetValue = if (isDragging) 16.dp else 11.dp,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
         label = "seekThumbDiameter"
     )
@@ -1766,13 +1852,12 @@ private fun YtmLinearSeekBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 28.dp)
+            .padding(horizontal = horizontalPadding)
     ) {
-        // 24.dp touch area centered on 2.dp track (track bottom is at 13.dp, 11.dp below + 1.dp Spacer = 12.dp to timestamps)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(24.dp)
+                .height(28.dp)
                 .pointerInput(durationMs) {
                     detectTapGestures { offset ->
                         if (durationMs > 0L) {
@@ -1797,48 +1882,41 @@ private fun YtmLinearSeekBar(
                             }
                             isDragging = false
                         },
-                        onDragCancel = {
-                            isDragging = false
-                        }
+                        onDragCancel = { isDragging = false }
                     )
                 },
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val trackHeightPx = 2.dp.toPx()
+                val trackHeightPx = trackHeightDp.toPx()
                 val centerY = size.height / 2f
                 val thumbRadiusPx = (thumbDiameterDp / 2f).toPx()
                 val usableWidth = (size.width - thumbRadiusPx * 2f).coerceAtLeast(1f)
                 val thumbX = thumbRadiusPx + usableWidth * displayFraction.coerceIn(0f, 1f)
 
-                // Inactive track (#999999 / YtmWhite20)
                 drawLine(
-                    color = Color(0xFF999999).copy(alpha = 0.45f),
+                    color = Color(0x4DFFFFFF),
                     start = Offset(0f, centerY),
                     end = Offset(size.width, centerY),
                     strokeWidth = trackHeightPx,
                     cap = StrokeCap.Round
                 )
 
-                // Active track (YtmWhite)
                 drawLine(
-                    color = YtmWhite,
+                    color = if (isDragging) accentColor else MediaControlWhite,
                     start = Offset(0f, centerY),
                     end = Offset(thumbX, centerY),
                     strokeWidth = trackHeightPx,
                     cap = StrokeCap.Round
                 )
 
-                // 12.dp solid YtmWhite circular thumb
                 drawCircle(
-                    color = YtmWhite,
+                    color = MediaControlWhite,
                     radius = thumbRadiusPx,
                     center = Offset(thumbX, centerY)
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(1.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1846,17 +1924,15 @@ private fun YtmLinearSeekBar(
         ) {
             Text(
                 text = formatPlaybackTime(displayPositionMs),
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Normal,
+                fontWeight = FontWeight.Medium,
                 fontSize = 12.sp,
-                color = YtmWhite67
+                color = MediaControlSecondary
             )
             Text(
                 text = formatPlaybackTime(durationMs),
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Normal,
+                fontWeight = FontWeight.Medium,
                 fontSize = 12.sp,
-                color = YtmWhite67
+                color = MediaControlSecondary
             )
         }
     }
@@ -1873,18 +1949,19 @@ private fun PlayerControlsRow(
     onPreviousClick: () -> Unit,
     onPlayPauseClick: () -> Unit,
     onNextClick: () -> Unit,
-    onRepeatClick: () -> Unit
+    onRepeatClick: () -> Unit,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 20.dp
 ) {
+    val colors = AppleTheme.colors
     val isRepeatActive = isRepeat || isRepeatOne
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = horizontalPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Shuffle 48.dp
         Box(
             modifier = Modifier
                 .size(48.dp)
@@ -1895,7 +1972,7 @@ private fun PlayerControlsRow(
             Icon(
                 imageVector = YtmIcons.Shuffle24,
                 contentDescription = "Shuffle",
-                tint = if (isShuffle) YtmWhite else YtmWhite67,
+                tint = if (isShuffle) colors.accent else MediaControlSecondary,
                 modifier = Modifier.size(24.dp)
             )
             if (isShuffle) {
@@ -1905,39 +1982,32 @@ private fun PlayerControlsRow(
                         .padding(bottom = 4.dp)
                         .size(4.dp)
                         .clip(CircleShape)
-                        .background(YtmWhite)
+                        .background(colors.accent)
                 )
             }
         }
 
-        // Previous 48.dp
-        IconButton(
-            onClick = onPreviousClick,
-            modifier = Modifier.size(48.dp)
-        ) {
+        IconButton(onClick = onPreviousClick, modifier = Modifier.size(52.dp)) {
             Icon(
                 imageVector = YtmIcons.SkipPrevious36,
                 contentDescription = "Previous track",
-                tint = YtmWhite,
-                modifier = Modifier.size(36.dp)
+                tint = MediaControlWhite,
+                modifier = Modifier.size(38.dp)
             )
         }
 
-        // Center 72.dp solid YtmWhite circular play/pause button
         Surface(
             onClick = onPlayPauseClick,
             shape = CircleShape,
-            color = YtmWhite,
+            color = MediaControlWhite,
             tonalElevation = 0.dp,
+            shadowElevation = 12.dp,
             modifier = Modifier.size(72.dp)
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize()
-            ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 if (isBuffering && !isPlaying) {
                     CircularProgressIndicator(
-                        color = YtmPureBlack,
+                        color = Color(0xFF0A0A0C),
                         strokeWidth = 3.dp,
                         modifier = Modifier.size(28.dp)
                     )
@@ -1945,27 +2015,22 @@ private fun PlayerControlsRow(
                     Icon(
                         imageVector = if (isPlaying) YtmIcons.Pause36 else YtmIcons.Play36,
                         contentDescription = if (isPlaying) "Pause" else "Play",
-                        tint = YtmPureBlack,
+                        tint = Color(0xFF0A0A0C),
                         modifier = Modifier.size(36.dp)
                     )
                 }
             }
         }
 
-        // Next 48.dp
-        IconButton(
-            onClick = onNextClick,
-            modifier = Modifier.size(48.dp)
-        ) {
+        IconButton(onClick = onNextClick, modifier = Modifier.size(52.dp)) {
             Icon(
                 imageVector = YtmIcons.SkipNext36,
                 contentDescription = "Next track",
-                tint = YtmWhite,
-                modifier = Modifier.size(36.dp)
+                tint = MediaControlWhite,
+                modifier = Modifier.size(38.dp)
             )
         }
 
-        // Repeat 48.dp
         Box(
             modifier = Modifier
                 .size(48.dp)
@@ -1980,7 +2045,7 @@ private fun PlayerControlsRow(
                     isRepeat -> "Repeat all"
                     else -> "Repeat off"
                 },
-                tint = if (isRepeatActive) YtmWhite else YtmWhite67,
+                tint = if (isRepeatActive) colors.accent else MediaControlSecondary,
                 modifier = Modifier.size(24.dp)
             )
             if (isRepeatActive) {
@@ -1990,7 +2055,7 @@ private fun PlayerControlsRow(
                         .padding(bottom = 4.dp)
                         .size(4.dp)
                         .clip(CircleShape)
-                        .background(YtmWhite)
+                        .background(colors.accent)
                 )
             }
         }
@@ -2002,20 +2067,21 @@ private fun DockedPlayerBottomSheetBar(
     selectedTab: WatchSheetTab,
     isSheetOpen: Boolean,
     onOpenTab: (WatchSheetTab) -> Unit,
-    onSwipeUp: () -> Unit
+    onSwipeUp: () -> Unit,
+    includeNavInsets: Boolean
 ) {
-    Surface(
+    AppleGlassSurface(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .then(if (includeNavInsets) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier)
             .pointerInput(Unit) {
                 var accumDrag = 0f
                 detectVerticalDragGestures(
                     onDragStart = { accumDrag = 0f },
                     onVerticalDrag = { change, dragAmount ->
                         accumDrag += dragAmount
-                        if (dragAmount < 0f) {
-                            change.consume()
-                        }
+                        if (dragAmount < 0f) change.consume()
                         if (accumDrag < -36f) {
                             accumDrag = 0f
                             onSwipeUp()
@@ -2023,31 +2089,28 @@ private fun DockedPlayerBottomSheetBar(
                     }
                 )
             },
-        color = YtmGrey11,
-        tonalElevation = 0.dp,
-        shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+        variant = GlassVariant.CLEAR,
+        shape = RoundedCornerShape(22.dp),
+        elevation = 10.dp
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Centered 40.dp x 4.dp drag handle
             Box(
                 modifier = Modifier
-                    .padding(top = 8.dp, bottom = 4.dp)
-                    .width(40.dp)
+                    .padding(top = 8.dp, bottom = 2.dp)
+                    .width(36.dp)
                     .height(4.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(YtmWhite.copy(alpha = 0.3f))
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color(0x52FFFFFF))
                     .clickable(onClick = onSwipeUp)
             )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .heightIn(min = 44.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 WatchSheetTab.entries.forEach { tab ->
@@ -2055,531 +2118,17 @@ private fun DockedPlayerBottomSheetBar(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
+                            .heightIn(min = 44.dp)
                             .clickable { onOpenTab(tab) },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = tab.label,
-                            fontFamily = YouTubeSansFontFamily,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
-                            color = if (isActive) YtmWhite else YtmWhite67,
+                            color = if (isActive) MediaControlWhite else MediaControlSecondary,
                             maxLines = 1
                         )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun UpNextTabContent(
-    currentTrack: Track,
-    queue: List<Track>,
-    queueIndex: Int,
-    contextLabel: String,
-    onPlayQueueIndex: (Int, List<Track>) -> Unit,
-    onSaveClick: () -> Unit
-) {
-    val displayQueue = if (queue.isNotEmpty()) queue else listOf(currentTrack)
-    val safeActiveIndex = if (queue.isNotEmpty()) queueIndex.coerceIn(0, displayQueue.lastIndex) else 0
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        // Queue Header (queue_page_header.xml)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Playing from",
-                    fontSize = 12.sp,
-                    color = YtmWhite67
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = contextLabel,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = YtmWhite,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Surface(
-                onClick = onSaveClick,
-                shape = RoundedCornerShape(16.dp),
-                color = YtmWhite10,
-                tonalElevation = 0.dp,
-                modifier = Modifier.height(32.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = YtmIcons.PlaylistAdd24,
-                        contentDescription = null,
-                        tint = YtmWhite,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Save",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = YtmWhite
-                    )
-                }
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .height(1.dp)
-                .background(YtmWhite10)
-        )
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)
-        ) {
-            itemsIndexed(
-                items = displayQueue,
-                key = { index, item -> "${index}_${item.id}" }
-            ) { index, item ->
-                val isCurrent = index == safeActiveIndex && item.id == currentTrack.id
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (isCurrent) YtmWhite10 else Color.Transparent)
-                        .clickable { onPlayQueueIndex(index, displayQueue) }
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(YtmGrey13),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AsyncImage(
-                            model = item.coverUrl,
-                            contentDescription = item.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        if (isCurrent) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color(0x88000000)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = YtmIcons.WaveformMusic18,
-                                    contentDescription = "Playing",
-                                    tint = YtmWhite,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item.title,
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                            color = YtmWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        val durLabel = if (item.duration > 0) {
-                            " • ${formatPlaybackTime(item.duration.toLong() * 1000L)}"
-                        } else {
-                            ""
-                        }
-                        Text(
-                            text = "${item.artist}$durLabel",
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 13.sp,
-                            color = YtmWhite67,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Icon(
-                        imageVector = YtmIcons.DragBars24,
-                        contentDescription = "Drag to move",
-                        tint = if (isCurrent) YtmWhite else YtmWhite67,
-                        modifier = Modifier
-                            .padding(start = 8.dp, end = 4.dp)
-                            .size(22.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LyricsTabContent(
-    lyrics: List<LyricLine>,
-    isLoading: Boolean,
-    currentPositionMs: Long,
-    onSeekToMs: (Long) -> Unit,
-    onShareLyrics: () -> Unit
-) {
-    val listState = rememberLazyListState()
-    val isSynced = remember(lyrics) { lyrics.any { it.time > 0.0 } }
-    val currentSec = currentPositionMs / 1000.0
-    val activeIndex = if (isSynced) {
-        lyrics.indexOfLast { it.time <= currentSec }.coerceAtLeast(0)
-    } else {
-        -1
-    }
-
-    LaunchedEffect(activeIndex, isSynced) {
-        if (isSynced && lyrics.isNotEmpty() && activeIndex in lyrics.indices) {
-            listState.animateScrollToItem((activeIndex - 2).coerceAtLeast(0))
-        }
-    }
-
-    when {
-        isLoading -> {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = YtmWhite)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "Searching for lyrics...",
-                        fontSize = 14.sp,
-                        color = YtmWhite67
-                    )
-                }
-            }
-        }
-
-        lyrics.isEmpty() -> {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = YtmIcons.LyricsBubble24,
-                        contentDescription = null,
-                        tint = YtmWhite67,
-                        modifier = Modifier.size(36.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "Lyrics aren't available for this track",
-                        fontFamily = YouTubeSansFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 16.sp,
-                        color = YtmWhite,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Check back later or try another version of this song.",
-                        fontSize = 13.sp,
-                        color = YtmWhite67,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-
-        else -> {
-            Box(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 72.dp)
-                ) {
-                    itemsIndexed(
-                        items = lyrics,
-                        key = { index, _ -> index }
-                    ) { index, line ->
-                        val isActive = isSynced && index == activeIndex
-                        val targetColor = when {
-                            !isSynced -> YtmWhite.copy(alpha = 0.88f)
-                            isActive -> YtmWhite
-                            else -> YtmWhite.copy(alpha = 0.4f)
-                        }
-                        val animatedColor by animateColorAsState(
-                            targetValue = targetColor,
-                            animationSpec = tween(durationMillis = 180),
-                            label = "watchLyricColor"
-                        )
-                        Text(
-                            text = line.text,
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                            fontSize = if (isActive) 24.sp else 18.sp,
-                            lineHeight = if (isActive) 32.sp else 26.sp,
-                            color = animatedColor,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable(enabled = isSynced && line.time >= 0.0) {
-                                    onSeekToMs((line.time * 1000.0).toLong())
-                                }
-                                .padding(vertical = 10.dp)
-                        )
-                    }
-
-                    item(key = "lyrics_attribution") {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "Lyrics provided by LRCLIB • KV Music",
-                            fontSize = 12.sp,
-                            color = YtmWhite67
-                        )
-                    }
-                }
-
-                // Top and bottom gradient fade masks (timed_lyrics.eml-js)
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(16.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(YtmGrey11, Color.Transparent)
-                            )
-                        )
-                )
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(32.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, YtmGrey11)
-                            )
-                        )
-                )
-
-                // Floating Share Lyrics button (timed_lyrics.eml-js)
-                Surface(
-                    onClick = onShareLyrics,
-                    shape = RoundedCornerShape(18.dp),
-                    color = YtmGrey10,
-                    tonalElevation = 0.dp,
-                    border = BorderStroke(1.dp, YtmWhite10),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(16.dp)
-                        .height(36.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = YtmIcons.Share24,
-                            contentDescription = "Share lyrics",
-                            tint = YtmWhite,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Share",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = YtmWhite
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RelatedTabContent(
-    relatedTracks: List<Track>,
-    relatedArtists: List<ArtistHit>,
-    isLoading: Boolean,
-    onTrackClick: (Track) -> Unit,
-    onArtistClick: (ArtistHit) -> Unit
-) {
-    if (isLoading && relatedTracks.isEmpty() && relatedArtists.isEmpty()) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator(color = YtmWhite)
-        }
-        return
-    }
-
-    val uniqueTracks = remember(relatedTracks) {
-        relatedTracks.distinctBy { it.id }.take(12)
-    }
-    val uniqueArtists = remember(relatedArtists) {
-        relatedArtists.distinctBy { it.id.ifEmpty { it.name } }.take(10)
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 16.dp)
-    ) {
-        item(key = "related_header") {
-            Text(
-                text = "You might also like",
-                fontFamily = YouTubeSansFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = YtmWhite,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-            )
-        }
-
-        if (uniqueTracks.isEmpty()) {
-            item(key = "related_empty") {
-                Text(
-                    text = "No related tracks found for this song yet.",
-                    fontSize = 14.sp,
-                    color = YtmWhite67,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                )
-            }
-        } else {
-            items(
-                items = uniqueTracks,
-                key = { it.id }
-            ) { rec ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onTrackClick(rec) }
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AsyncImage(
-                        model = rec.coverUrl,
-                        contentDescription = rec.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(YtmGrey13)
-                    )
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = rec.title,
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                            color = YtmWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = rec.artist,
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 13.sp,
-                            color = YtmWhite67,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Icon(
-                        imageVector = YtmIcons.Play24,
-                        contentDescription = "Play",
-                        tint = YtmWhite67,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-
-        if (uniqueArtists.isNotEmpty()) {
-            item(key = "related_artists_section") {
-                Spacer(modifier = Modifier.height(20.dp))
-                Text(
-                    text = "Related artists",
-                    fontFamily = YouTubeSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = YtmWhite,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(
-                        items = uniqueArtists,
-                        key = { it.id.ifEmpty { it.name } }
-                    ) { artist ->
-                        Column(
-                            modifier = Modifier
-                                .width(88.dp)
-                                .clickable { onArtistClick(artist) },
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            AsyncImage(
-                                model = artist.displayPhoto,
-                                contentDescription = artist.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(72.dp)
-                                    .clip(CircleShape)
-                                    .background(YtmGrey13)
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = artist.name,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = YtmWhite,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = artist.displayFollowers,
-                                fontSize = 11.sp,
-                                color = YtmWhite67,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                        }
                     }
                 }
             }
@@ -2602,12 +2151,15 @@ private fun TrackOverflowMenuContent(
     onShare: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 24.dp)
+            .navigationBarsPadding()
+            .padding(bottom = 16.dp)
     ) {
-        // Track header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2620,67 +2172,46 @@ private fun TrackOverflowMenuContent(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(YtmGrey13)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.bgTertiary)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = track.title,
-                    fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = YtmWhite,
+                    style = type.headline,
+                    color = colors.labelPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = track.artist,
-                    fontSize = 13.sp,
-                    color = YtmWhite67,
+                    style = type.footnote,
+                    color = colors.labelSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            IconButton(onClick = onShare) {
-                Icon(
-                    imageVector = YtmIcons.Share24,
-                    contentDescription = "Share",
-                    tint = YtmWhite,
-                    modifier = Modifier.size(22.dp)
-                )
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = colors.accent, fontWeight = FontWeight.SemiBold)
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(YtmWhite10)
-        )
-
+        HorizontalDivider(thickness = 0.5.dp, color = colors.separator)
         Spacer(modifier = Modifier.height(6.dp))
 
-        OverflowMenuRow(
-            icon = YtmIcons.RadioLive24,
-            title = "Start radio",
-            onClick = onStartRadio
-        )
+        OverflowMenuRow(icon = YtmIcons.RadioLive24, title = "Start Radio", onClick = onStartRadio)
         OverflowMenuRow(
             icon = YtmIcons.PlaylistAdd24,
-            title = if (isSaved) "Saved to playlist" else "Save to playlist",
+            title = if (isSaved) "Saved to Playlist" else "Save to Playlist",
             onClick = onSaveToPlaylist
         )
         OverflowMenuRow(
             icon = if (isDownloaded) YtmIcons.Downloaded24 else YtmIcons.Download24,
-            title = if (isDownloaded) "Remove download" else "Download",
+            title = if (isDownloaded) "Remove Download" else "Download",
             onClick = onToggleDownload
         )
-        OverflowMenuRow(
-            icon = YtmIcons.LyricsBubble24,
-            title = "Lyrics",
-            onClick = onViewLyrics
-        )
+        OverflowMenuRow(icon = YtmIcons.LyricsBubble24, title = "Lyrics", onClick = onViewLyrics)
         val timerSubtitle = when {
             sleepTimerRemainingSec != null -> formatPlaybackTime(sleepTimerRemainingSec * 1000L)
             isEndOfTrackSleep -> "End of track"
@@ -2688,15 +2219,11 @@ private fun TrackOverflowMenuContent(
         }
         OverflowMenuRow(
             icon = YtmIcons.SleepTimer24,
-            title = "Sleep timer",
+            title = "Sleep Timer",
             trailingLabel = timerSubtitle,
             onClick = onSleepTimer
         )
-        OverflowMenuRow(
-            icon = YtmIcons.Share24,
-            title = "Share",
-            onClick = onShare
-        )
+        OverflowMenuRow(icon = YtmIcons.Share24, title = "Share", onClick = onShare)
 
         val qualityText = buildList {
             track.codec?.takeIf { it.isNotBlank() }?.let { add(it.uppercase()) }
@@ -2705,7 +2232,7 @@ private fun TrackOverflowMenuContent(
 
         OverflowMenuRow(
             icon = YtmIcons.Album24,
-            title = "Audio stream",
+            title = "Audio Stream",
             trailingLabel = qualityText,
             onClick = onDismiss
         )
@@ -2719,34 +2246,36 @@ private fun OverflowMenuRow(
     trailingLabel: String? = null,
     onClick: () -> Unit
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 50.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = YtmWhite,
-            modifier = Modifier.size(24.dp)
+            tint = colors.labelPrimary,
+            modifier = Modifier.size(22.dp)
         )
-        Spacer(modifier = Modifier.width(20.dp))
+        Spacer(modifier = Modifier.width(18.dp))
         Text(
             text = title,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Normal,
-            color = YtmWhite,
+            style = type.body,
+            color = colors.labelPrimary,
             modifier = Modifier.weight(1f)
         )
         if (!trailingLabel.isNullOrBlank()) {
             Text(
                 text = trailingLabel,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = YtmBlue02
+                style = type.footnote,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.accent
             )
         }
     }
@@ -2761,31 +2290,29 @@ private fun SleepTimerDialog(
     onTurnOff: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = AppleTheme.colors
+    val type = AppleTheme.typography
     val options = listOf(5, 15, 30, 45, 60)
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = YtmGrey11,
-        titleContentColor = YtmWhite,
-        textContentColor = YtmWhite,
+        containerColor = colors.bgElevated,
+        titleContentColor = colors.labelPrimary,
+        textContentColor = colors.labelPrimary,
         title = {
             Column {
-                Text(
-                    text = "Sleep timer",
-                    fontFamily = YouTubeSansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
+                Text(text = "Sleep Timer", style = type.title3, color = colors.labelPrimary)
                 if (currentRemainingSec != null) {
                     Text(
                         text = "Time left: ${formatPlaybackTime(currentRemainingSec * 1000L)}",
-                        fontSize = 13.sp,
-                        color = YtmBlue02
+                        style = type.footnote,
+                        color = colors.accent
                     )
                 } else if (isEndOfTrackActive) {
                     Text(
                         text = "Stops at end of current track",
-                        fontSize = 13.sp,
-                        color = YtmBlue02
+                        style = type.footnote,
+                        color = colors.accent
                     )
                 }
             }
@@ -2796,7 +2323,7 @@ private fun SleepTimerDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp)
+                            .heightIn(min = 44.dp)
                             .clickable { onSelectMinutes(mins) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -2804,18 +2331,18 @@ private fun SleepTimerDialog(
                             selected = false,
                             onClick = { onSelectMinutes(mins) },
                             colors = RadioButtonDefaults.colors(
-                                selectedColor = YtmBlue02,
-                                unselectedColor = YtmWhite67
+                                selectedColor = colors.accent,
+                                unselectedColor = colors.labelSecondary
                             )
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "$mins minutes", fontSize = 15.sp, color = YtmWhite)
+                        Text(text = "$mins minutes", style = type.body, color = colors.labelPrimary)
                     }
                 }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(42.dp)
+                        .heightIn(min = 44.dp)
                         .clickable(onClick = onSelectEndOfTrack),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -2823,183 +2350,32 @@ private fun SleepTimerDialog(
                         selected = isEndOfTrackActive,
                         onClick = onSelectEndOfTrack,
                         colors = RadioButtonDefaults.colors(
-                            selectedColor = YtmBlue02,
-                            unselectedColor = YtmWhite67
+                            selectedColor = colors.accent,
+                            unselectedColor = colors.labelSecondary
                         )
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "End of track", fontSize = 15.sp, color = YtmWhite)
+                    Text(text = "End of track", style = type.body, color = colors.labelPrimary)
                 }
             }
         },
         confirmButton = {
             if (currentRemainingSec != null || isEndOfTrackActive) {
                 TextButton(onClick = onTurnOff) {
-                    Text("Turn off timer", color = YtmRedAccent, fontWeight = FontWeight.Bold)
+                    Text("Turn Off Timer", color = colors.signalRed, fontWeight = FontWeight.SemiBold)
                 }
             } else {
                 TextButton(onClick = onDismiss) {
-                    Text("Close", color = YtmWhite)
+                    Text("Close", color = colors.accent, fontWeight = FontWeight.SemiBold)
                 }
             }
         },
         dismissButton = {
             if (currentRemainingSec != null || isEndOfTrackActive) {
                 TextButton(onClick = onDismiss) {
-                    Text("Close", color = YtmWhite67)
+                    Text("Close", color = colors.labelSecondary)
                 }
             }
         }
     )
-}
-
-private suspend fun fetchLyricsWithFallback(
-    musicRepo: MusicRepository,
-    track: Track
-): List<LyricLine> {
-    // 1. Try app MusicRepository endpoint first
-    val repoRes = musicRepo.getLyrics(track.id, track.title, track.artist)
-    val repoLines = repoRes.getOrDefault(SyncedLyricsResponse()).lyrics
-    if (repoLines.isNotEmpty()) return repoLines
-
-    // 2. Query backend /api/lyrics with backend's track/artist/video_id parameters or LRCLIB directly
-    return withContext(Dispatchers.IO) {
-        val cleanTrack = track.title.split("|").firstOrNull()?.trim().orEmpty().ifEmpty { track.title }
-        val cleanArtist = track.artist
-            .removeSuffix(" Official")
-            .removeSuffix(" VEVO")
-            .removeSuffix(" Topic")
-            .trim()
-        val encodedTrack = URLEncoder.encode(cleanTrack, "UTF-8")
-        val encodedArtist = URLEncoder.encode(cleanArtist, "UTF-8")
-        val encodedId = URLEncoder.encode(track.id, "UTF-8")
-
-        val candidateUrls = listOf(
-            "${RetrofitClient.getBaseUrl()}/api/lyrics?track=$encodedTrack&artist=$encodedArtist&video_id=$encodedId",
-            "https://lrclib.net/api/search?artist_name=$encodedArtist&track_name=$encodedTrack"
-        )
-
-        for (url in candidateUrls) {
-            try {
-                val request = Request.Builder()
-                    .url(url)
-                    .header("User-Agent", "KVMusic-Android/1.2")
-                    .build()
-                WatchPageStateHolder.httpClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@use
-                    val body = response.body?.string().orEmpty()
-                    if (body.isBlank()) return@use
-                    val parsed = parseLyricsJsonPayload(body)
-                    if (parsed.isNotEmpty()) return@withContext parsed
-                }
-            } catch (_: Exception) {
-                // Try next source
-            }
-        }
-        emptyList()
-    }
-}
-
-private fun parseLyricsJsonPayload(rawJson: String): List<LyricLine> {
-    val trimmed = rawJson.trim()
-    val obj = when {
-        trimmed.startsWith("[") -> {
-            val arr = JSONArray(trimmed)
-            if (arr.length() == 0) return emptyList()
-            arr.getJSONObject(0)
-        }
-        trimmed.startsWith("{") -> JSONObject(trimmed)
-        else -> return emptyList()
-    }
-
-    val synced = obj.optString("syncedLyrics", "").takeIf { it.isNotBlank() && it != "null" }
-    if (!synced.isNullOrBlank()) {
-        val lrcLines = parseLrcLines(synced)
-        if (lrcLines.isNotEmpty()) return lrcLines
-    }
-
-    val plain = obj.optString("plainLyrics", "").takeIf { it.isNotBlank() && it != "null" }
-    if (!plain.isNullOrBlank()) {
-        return plain.lines()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .map { LyricLine(time = 0.0, text = it) }
-    }
-    return emptyList()
-}
-
-private val lrcLineRegex = Regex("""\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?](.*)""")
-
-private fun parseLrcLines(lrc: String): List<LyricLine> {
-    val result = mutableListOf<LyricLine>()
-    lrc.lines().forEach { rawLine ->
-        val match = lrcLineRegex.find(rawLine.trim()) ?: return@forEach
-        val min = match.groupValues[1].toDoubleOrNull() ?: return@forEach
-        val sec = match.groupValues[2].toDoubleOrNull() ?: return@forEach
-        val fracRaw = match.groupValues[3]
-        val fracSec = if (fracRaw.isNotEmpty()) {
-            fracRaw.padEnd(3, '0').take(3).toDoubleOrNull()?.div(1000.0) ?: 0.0
-        } else {
-            0.0
-        }
-        val text = match.groupValues[4].trim()
-        if (text.isNotEmpty()) {
-            result.add(LyricLine(time = min * 60.0 + sec + fracSec, text = text))
-        }
-    }
-    return result.sortedBy { it.time }
-}
-
-private suspend fun fetchRelatedWithFallback(
-    musicRepo: MusicRepository,
-    track: Track
-): Pair<List<Track>, List<ArtistHit>> {
-    return coroutineScope {
-        val recTracks = musicRepo.getRecommendations(track.id)
-            .getOrDefault(emptyList())
-            .filter { it.id != track.id }
-
-        val universal = musicRepo.universalSearch(track.artist).getOrNull()
-        val artistSongs = universal?.songs.orEmpty().filter { it.id != track.id }
-        val combinedTracks = (recTracks + artistSongs)
-            .distinctBy { it.id }
-            .filter { it.id != track.id }
-
-        val finalTracks = if (combinedTracks.isNotEmpty()) {
-            combinedTracks
-        } else {
-            musicRepo.search("${track.artist} ${track.title}")
-                .getOrDefault(emptyList())
-                .filter { it.id != track.id }
-        }
-
-        val artistsFromSearch = universal?.artists.orEmpty()
-        val finalArtists = if (artistsFromSearch.isNotEmpty()) {
-            artistsFromSearch
-        } else {
-            musicRepo.getArtists("vn").getOrDefault(emptyList())
-        }
-
-        finalTracks to finalArtists
-    }
-}
-
-private fun formatPlaybackTime(ms: Long): String {
-    val totalSeconds = (ms.coerceAtLeast(0L) / 1000L).toInt()
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return if (hours > 0) {
-        String.format(Locale.getDefault(), "%d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
-    }
-}
-
-private fun formatCompactCount(count: Long): String {
-    return when {
-        count >= 1_000_000L -> String.format(Locale.US, "%.1fM", count / 1_000_000.0).replace(".0M", "M")
-        count >= 1_000L -> String.format(Locale.US, "%.1fK", count / 1_000.0).replace(".0K", "K")
-        else -> count.toString()
-    }
 }

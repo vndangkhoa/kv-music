@@ -4,6 +4,14 @@ All notable changes to KV Music will be documented in this file.
 
 ## [Unreleased]
 
+## [Android 1.3.0] - 2026-12-05
+
+### Changed
+- **Complete Apple HIG Redesign Across Mobile, Foldable, Tablet & Desktop (`android-app`, `v1.3.0` / `versionCode = 11`)**:
+  - **System Light & Dark Themes (`Color.kt`, `Theme.kt`, `Type.kt`, `themes.xml`, `themes.xml (night)`)**: Dual semantic light (`#F5F5F7`) and dark (`#0A0A0C`) surfaces driven by `isSystemInDarkTheme()`, Flame Vermilion accents (`#C83800` / `#FF6422`), and typography tuned for touch and desktop (`MobileAppleTypography` / `DesktopAppleTypography`).
+  - **Liquid Glass Floating Chrome (`AppleGlass.kt`, `AdaptiveNavigation.kt`, `BottomNavBar.kt`, `MiniPlayer.kt`, `DesktopInspectorPanel.kt`)**: Floating Liquid Glass tab bar on Mobile, floating navigation rail on Foldable (`MEDIUM`), collapsible sidebar + floating top pill (`AppleTabletTopTabPill`) on Tablet (`EXPANDED`), unified top toolbar (`AppleDesktopTopBar`) with centered playback capsule and trailing Queue/Lyrics/Related Inspector on Desktop (`DESKTOP`), and `ScrollEdgeFade` gradients.
+  - **Adaptive Multi-Form-Factor Screens (`AdaptiveLayout.kt`, `HomeScreen.kt`, `SearchScreen.kt`, `LibraryScreen.kt`, `DetailScreen.kt`, `FullPlayerScreen.kt`, `SettingsScreen.kt`, `MainActivity.kt`)**: `WindowInfoTracker` posture awareness (`FLAT`, `BOOK`, `TABLETOP`), responsive 2/4/6-column grids, split-view `DetailScreen`, Two-Pane `FullPlayerScreen` on Foldable/Tablet/Desktop, iOS/macOS grouped `SettingsScreen`, and desktop keyboard shortcuts (`Esc`, `Ctrl+F`, `Ctrl+,`).
+
 ## [1.2.11] / [Docker 1.0.0-31] / [Android 1.2.9] - 2026-11-24
 
 ### Fixed
