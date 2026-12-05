@@ -4,6 +4,14 @@ All notable changes to KV Music will be documented in this file.
 
 ## [Unreleased]
 
+## [Android 1.3.2] - 2026-12-05
+
+### Changed
+- **Full-Width On-Demand Navigation & Split-View Proportions (`android-app`, `v1.3.2` / `versionCode = 13`)**:
+  - **Removed Persistent Left Nav Bar (`MainActivity.kt`, `AdaptiveLayout.kt`, `AdaptiveNavigation.kt`)**: Replaced the always-shown left rail/sidebar on Foldable (`MEDIUM`), Tablet (`EXPANDED`), and Desktop (`DESKTOP`) with a centered Liquid Glass floating top pill + slide-in overlay drawer (`≡`) on Foldable/Tablet, inline tab pills directly inside `AppleDesktopTopBar` when Desktop sidebar is collapsed, and auto-hidden tab bars inside `DetailScreen`.
+  - **Higher Full-Width Media Density (`AdaptiveLayout.kt`, `HomeScreen.kt`)**: Expanded grids to 4-column Mixes & 4×2 Artists on unfolded Foldables, 5–6 columns on Tablet, and 6–7 columns on Desktop.
+  - **DetailScreen Split-View Refinements (`DetailScreen.kt`)**: Tuned hero widths (`264.dp`/`300.dp`/`340.dp`), prevented `Play`/`Shuffle` button label wrapping (`contentPadding`, `maxLines = 1`), eliminated `Tracks` / `Filter` header collisions, and padded hero scroll area above the floating MiniPlayer.
+
 ## [Android 1.3.1] - 2026-12-05
 
 ### Changed

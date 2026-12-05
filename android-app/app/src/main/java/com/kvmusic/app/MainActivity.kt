@@ -14,6 +14,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -51,7 +54,6 @@ import com.kvmusic.app.data.repository.MusicRepository
 import com.kvmusic.app.player.PlayerManager
 import com.kvmusic.app.ui.components.AppleDesktopTopBar
 import com.kvmusic.app.ui.components.AppleFloatingTabBar
-import com.kvmusic.app.ui.components.AppleNavigationRail
 import com.kvmusic.app.ui.components.AppleSidebar
 import com.kvmusic.app.ui.components.AppleTabletTopTabPill
 import com.kvmusic.app.ui.components.DesktopInspectorPanel
@@ -100,8 +102,12 @@ class MainActivity : ComponentActivity() {
             val isPlaying by PlayerManager.isPlaying.collectAsState()
             val positionMs by PlayerManager.currentPosition.collectAsState()
             val durationMs by PlayerManager.duration.collectAsState()
+            var activeDetail by remember { mutableStateOf<ActiveDetailData?>(null) }
 
-            ProvideAdaptiveLayout(hasMiniPlayer = currentTrack != null) { layout ->
+            ProvideAdaptiveLayout(
+                hasMiniPlayer = currentTrack != null,
+                isDetailOpen = activeDetail != null
+            ) { layout ->
                 KVMusicTheme(isDesktop = layout.tier == WindowTier.DESKTOP) {
                     val colors = AppleTheme.colors
                     val navController = rememberNavController()
@@ -109,8 +115,7 @@ class MainActivity : ComponentActivity() {
                     val currentRoute = navBackStackEntry?.destination?.route ?: NavScreen.Home.route
 
                     var isFullPlayerExpanded by remember { mutableStateOf(false) }
-                    var activeDetail by remember { mutableStateOf<ActiveDetailData?>(null) }
-                    var sidebarExpanded by remember { mutableStateOf(true) }
+                    var sidebarExpanded by remember { mutableStateOf(false) }
                     var desktopInspectorOpen by remember { mutableStateOf(false) }
                     var libraryFilter by remember { mutableStateOf<String?>(null) }
                     var libraryLikedOnly by remember { mutableStateOf(false) }
@@ -119,6 +124,9 @@ class MainActivity : ComponentActivity() {
 
                     val navigateToTab: (String) -> Unit = { route ->
                         activeDetail = null
+                        if (layout.useTopFloatingTabBar) {
+                            sidebarExpanded = false
+                        }
                         if (route != NavScreen.Library.route) {
                             libraryFilter = null
                             libraryLikedOnly = false
@@ -132,9 +140,14 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    BackHandler(enabled = isFullPlayerExpanded || activeDetail != null) {
+                    BackHandler(
+                        enabled = isFullPlayerExpanded ||
+                            (layout.useTopFloatingTabBar && sidebarExpanded) ||
+                            activeDetail != null
+                    ) {
                         when {
                             isFullPlayerExpanded -> isFullPlayerExpanded = false
+                            layout.useTopFloatingTabBar && sidebarExpanded -> sidebarExpanded = false
                             activeDetail != null -> activeDetail = null
                         }
                     }
@@ -175,7 +188,7 @@ class MainActivity : ComponentActivity() {
                             }
                     ) {
                         when {
-                            // 1. DESKTOP: Unified Top Glass Toolbar + Collapsible Sidebar + Content + Optional Inspector
+                            // 1. DESKTOP: Unified Top Glass Toolbar (with inline tabs) + Optional Sidebar + Content + Optional Inspector
                             layout.useDesktopTopBar -> {
                                 Column(modifier = Modifier.fillMaxSize()) {
                                     AppleDesktopTopBar(
@@ -187,6 +200,7 @@ class MainActivity : ComponentActivity() {
                                         isPlaying = isPlaying,
                                         progressFraction = progressFraction,
                                         onToggleSidebar = { sidebarExpanded = !sidebarExpanded },
+                                        onNavigateTab = navigateToTab,
                                         onBackDetail = { activeDetail = null },
                                         onPrevTrack = { PlayerManager.playPrevious() },
                                         onTogglePlay = { PlayerManager.togglePlayPause() },
@@ -254,10 +268,92 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
 
-                            // 2. TABLET (`EXPANDED`): Collapsible Sidebar OR Top Tab Pill + Floating Bottom-Center MiniPlayer
-                            layout.useSidebar -> {
-                                Row(modifier = Modifier.fillMaxSize()) {
-                                    AnimatedVisibility(visible = sidebarExpanded) {
+                            // 2. FOLDABLE (`MEDIUM`) & TABLET (`EXPANDED`): Full-Bleed Content + Floating Top Pill + On-Demand Overlay Drawer
+                            layout.useTopFloatingTabBar -> {
+                                val showTopPill = activeDetail == null
+                                val topOffset = if (showTopPill) 62.dp else 0.dp
+
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    AppNavigationHost(
+                                        navController = navController,
+                                        musicRepo = musicRepo,
+                                        authRepo = authRepo,
+                                        libraryFilter = libraryFilter,
+                                        libraryLikedOnly = libraryLikedOnly,
+                                        topContentPadding = topOffset,
+                                        onNavigateTab = navigateToTab,
+                                        onOpenDetail = { activeDetail = it },
+                                        activeDetail = activeDetail,
+                                        onCloseDetail = { activeDetail = null }
+                                    )
+
+                                    if (showTopPill) {
+                                        ScrollEdgeFade(
+                                            isTop = true,
+                                            height = 84.dp,
+                                            modifier = Modifier.align(Alignment.TopCenter)
+                                        )
+                                        AppleTabletTopTabPill(
+                                            currentRoute = currentRoute,
+                                            onNavigate = navigateToTab,
+                                            onExpandSidebar = { sidebarExpanded = true },
+                                            compact = layout.tier == WindowTier.MEDIUM,
+                                            modifier = Modifier.align(Alignment.TopCenter)
+                                        )
+                                    } else {
+                                        ScrollEdgeFade(
+                                            isTop = true,
+                                            height = 44.dp,
+                                            modifier = Modifier.align(Alignment.TopCenter)
+                                        )
+                                    }
+
+                                    if (currentTrack != null) {
+                                        ScrollEdgeFade(
+                                            isTop = false,
+                                            height = 96.dp,
+                                            modifier = Modifier.align(Alignment.BottomCenter)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .navigationBarsPadding()
+                                                .padding(bottom = 12.dp)
+                                        ) {
+                                            MiniPlayer(
+                                                track = currentTrack,
+                                                isPlaying = isPlaying,
+                                                progressFraction = progressFraction,
+                                                onTogglePlay = { PlayerManager.togglePlayPause() },
+                                                onSkipNext = { PlayerManager.playNext() },
+                                                onClickExpand = { isFullPlayerExpanded = true }
+                                            )
+                                        }
+                                    }
+
+                                    // Dimmed scrim + overlay Sidebar Drawer when toggled from ≡
+                                    AnimatedVisibility(
+                                        visible = sidebarExpanded,
+                                        enter = fadeIn(),
+                                        exit = fadeOut()
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(Color.Black.copy(alpha = 0.44f))
+                                                .clickable(
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                    indication = null
+                                                ) { sidebarExpanded = false }
+                                        )
+                                    }
+
+                                    AnimatedVisibility(
+                                        visible = sidebarExpanded,
+                                        enter = slideInHorizontally(initialOffsetX = { -it }) + fadeIn(),
+                                        exit = slideOutHorizontally(targetOffsetX = { -it }) + fadeOut(),
+                                        modifier = Modifier.align(Alignment.CenterStart)
+                                    ) {
                                         AppleSidebar(
                                             currentRoute = currentRoute,
                                             activeLibrarySection = when {
@@ -269,14 +365,17 @@ class MainActivity : ComponentActivity() {
                                             onNavigate = { route ->
                                                 libraryFilter = null
                                                 libraryLikedOnly = false
+                                                sidebarExpanded = false
                                                 navigateToTab(route)
                                             },
                                             onSelectLibrarySection = { filter, likedOnly ->
                                                 libraryFilter = if (likedOnly) null else filter
                                                 libraryLikedOnly = likedOnly
+                                                sidebarExpanded = false
                                                 navigateToTab(NavScreen.Library.route)
                                             },
                                             onSelectPlaylist = { pl ->
+                                                sidebarExpanded = false
                                                 activeDetail = ActiveDetailData(
                                                     id = pl.id,
                                                     title = pl.name,
@@ -287,119 +386,6 @@ class MainActivity : ComponentActivity() {
                                             },
                                             onCollapseSidebar = { sidebarExpanded = false }
                                         )
-                                    }
-
-                                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                        val topOffset = if (!sidebarExpanded) 58.dp else 0.dp
-                                        AppNavigationHost(
-                                            navController = navController,
-                                            musicRepo = musicRepo,
-                                            authRepo = authRepo,
-                                            libraryFilter = libraryFilter,
-                                            libraryLikedOnly = libraryLikedOnly,
-                                            topContentPadding = topOffset,
-                                            onNavigateTab = navigateToTab,
-                                            onOpenDetail = { activeDetail = it },
-                                            activeDetail = activeDetail,
-                                            onCloseDetail = { activeDetail = null }
-                                        )
-
-                                        if (!sidebarExpanded) {
-                                            ScrollEdgeFade(
-                                                isTop = true,
-                                                height = 84.dp,
-                                                modifier = Modifier.align(Alignment.TopCenter)
-                                            )
-                                            AppleTabletTopTabPill(
-                                                currentRoute = currentRoute,
-                                                onNavigate = navigateToTab,
-                                                onExpandSidebar = { sidebarExpanded = true },
-                                                modifier = Modifier.align(Alignment.TopCenter)
-                                            )
-                                        } else {
-                                            ScrollEdgeFade(
-                                                isTop = true,
-                                                height = 56.dp,
-                                                modifier = Modifier.align(Alignment.TopCenter)
-                                            )
-                                        }
-
-                                        if (currentTrack != null) {
-                                            ScrollEdgeFade(
-                                                isTop = false,
-                                                height = 96.dp,
-                                                modifier = Modifier.align(Alignment.BottomCenter)
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .align(Alignment.BottomCenter)
-                                                    .navigationBarsPadding()
-                                                    .padding(bottom = 12.dp)
-                                            ) {
-                                                MiniPlayer(
-                                                    track = currentTrack,
-                                                    isPlaying = isPlaying,
-                                                    progressFraction = progressFraction,
-                                                    onTogglePlay = { PlayerManager.togglePlayPause() },
-                                                    onSkipNext = { PlayerManager.playNext() },
-                                                    onClickExpand = { isFullPlayerExpanded = true }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // 3. FOLDABLE / LANDSCAPE PHONE (`MEDIUM`): Vertical Floating Glass Navigation Rail + Floating MiniPlayer
-                            layout.useNavigationRail -> {
-                                Row(modifier = Modifier.fillMaxSize()) {
-                                    AppleNavigationRail(
-                                        currentRoute = currentRoute,
-                                        onNavigate = navigateToTab
-                                    )
-
-                                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                        AppNavigationHost(
-                                            navController = navController,
-                                            musicRepo = musicRepo,
-                                            authRepo = authRepo,
-                                            libraryFilter = libraryFilter,
-                                            libraryLikedOnly = libraryLikedOnly,
-                                            topContentPadding = 0.dp,
-                                            onNavigateTab = navigateToTab,
-                                            onOpenDetail = { activeDetail = it },
-                                            activeDetail = activeDetail,
-                                            onCloseDetail = { activeDetail = null }
-                                        )
-
-                                        ScrollEdgeFade(
-                                            isTop = true,
-                                            height = 56.dp,
-                                            modifier = Modifier.align(Alignment.TopCenter)
-                                        )
-
-                                        if (currentTrack != null) {
-                                            ScrollEdgeFade(
-                                                isTop = false,
-                                                height = 96.dp,
-                                                modifier = Modifier.align(Alignment.BottomCenter)
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .align(Alignment.BottomCenter)
-                                                    .navigationBarsPadding()
-                                                    .padding(bottom = 12.dp)
-                                            ) {
-                                                MiniPlayer(
-                                                    track = currentTrack,
-                                                    isPlaying = isPlaying,
-                                                    progressFraction = progressFraction,
-                                                    onTogglePlay = { PlayerManager.togglePlayPause() },
-                                                    onSkipNext = { PlayerManager.playNext() },
-                                                    onClickExpand = { isFullPlayerExpanded = true }
-                                                )
-                                            }
-                                        }
                                     }
                                 }
                             }

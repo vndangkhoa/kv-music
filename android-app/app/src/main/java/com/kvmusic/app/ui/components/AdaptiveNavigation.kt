@@ -444,6 +444,7 @@ fun AppleTabletTopTabPill(
     currentRoute: String,
     onNavigate: (String) -> Unit,
     onExpandSidebar: () -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = AppleTheme.colors
@@ -453,7 +454,7 @@ fun AppleTabletTopTabPill(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(top = 10.dp, start = 16.dp, end = 16.dp),
+            .padding(top = 10.dp, start = 12.dp, end = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         AppleGlassSurface(
@@ -461,13 +462,13 @@ fun AppleTabletTopTabPill(
             elevation = 12.dp
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                modifier = Modifier.padding(horizontal = if (compact) 6.dp else 8.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp)
             ) {
                 IconButton(
                     onClick = onExpandSidebar,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(if (compact) 36.dp else 40.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Menu,
@@ -486,7 +487,7 @@ fun AppleTabletTopTabPill(
                             .clip(RoundedCornerShape(18.dp))
                             .background(if (isSelected) colors.accentSoft else Color.Transparent)
                             .clickable { onNavigate(screen.route) }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                            .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -495,13 +496,14 @@ fun AppleTabletTopTabPill(
                             tint = tint,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(if (compact) 5.dp else 6.dp))
                         Text(
                             text = screen.title,
                             style = type.subhead,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                             color = tint,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -525,6 +527,7 @@ fun AppleDesktopTopBar(
     isPlaying: Boolean,
     progressFraction: Float,
     onToggleSidebar: () -> Unit,
+    onNavigateTab: (String) -> Unit,
     onBackDetail: () -> Unit,
     onPrevTrack: () -> Unit,
     onTogglePlay: () -> Unit,
@@ -564,7 +567,7 @@ fun AppleDesktopTopBar(
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Leading controls: Sidebar toggle + optional Back + route title
+                // Leading controls: Sidebar toggle + inline tabs (when collapsed) or Back + title
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
@@ -592,15 +595,59 @@ fun AppleDesktopTopBar(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = routeTitle,
+                            style = type.headline,
+                            color = colors.labelPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else if (sidebarExpanded) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = routeTitle,
+                            style = type.headline,
+                            color = colors.labelPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            topNavItems.forEach { screen ->
+                                val isSelected = currentRoute == screen.route
+                                val tint = if (isSelected) colors.accent else colors.labelSecondary
+                                Row(
+                                    modifier = Modifier
+                                        .heightIn(min = 36.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (isSelected) colors.accentSoft else Color.Transparent)
+                                        .clickable { onNavigateTab(screen.route) }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = if (isSelected) screen.icon else screen.unselectedIcon,
+                                        contentDescription = null,
+                                        tint = tint,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = screen.title,
+                                        style = type.subhead,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = tint,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = routeTitle,
-                        style = type.headline,
-                        color = colors.labelPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
 
                 // Center: macOS Now Playing Transport Capsule

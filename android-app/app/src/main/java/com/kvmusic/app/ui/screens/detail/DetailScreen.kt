@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -241,18 +242,31 @@ fun DetailScreen(
             }
         } else if (layout.useSplitDetail) {
             // TWO-PANE SPLIT VIEW FOR FOLDABLE / TABLET / DESKTOP (`split-views.md`)
+            val heroWidth = when (layout.tier) {
+                WindowTier.DESKTOP -> 340.dp
+                WindowTier.EXPANDED -> 300.dp
+                else -> 264.dp
+            }
+            val heroArtSize = when (layout.tier) {
+                WindowTier.DESKTOP -> 208.dp
+                WindowTier.EXPANDED -> 188.dp
+                else -> 160.dp
+            }
+            val paneSpacing = if (layout.tier == WindowTier.MEDIUM) 18.dp else 24.dp
+            val heroInnerPadding = if (layout.tier == WindowTier.MEDIUM) 16.dp else 20.dp
+
             Row(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(if (!layout.useDesktopTopBar) Modifier.statusBarsPadding() else Modifier)
                     .padding(top = topContentPadding)
-                    .padding(horizontal = layout.horizontalPadding, vertical = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp)
+                    .padding(horizontal = layout.horizontalPadding, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(paneSpacing)
             ) {
                 // Leading sticky hero pane
                 Box(
                     modifier = Modifier
-                        .width(if (layout.tier == WindowTier.DESKTOP) 356.dp else 300.dp)
+                        .width(heroWidth)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(24.dp))
                         .background(colors.bgSecondary)
@@ -285,7 +299,12 @@ fun DetailScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(20.dp),
+                            .padding(
+                                start = heroInnerPadding,
+                                end = heroInnerPadding,
+                                top = heroInnerPadding,
+                                bottom = layout.bottomContentOverlayPadding
+                            ),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Row(
@@ -325,7 +344,7 @@ fun DetailScreen(
                             coverUrl = displayCover,
                             title = displayTitle,
                             isArtist = isArtist,
-                            size = 200.dp
+                            size = heroArtSize
                         )
 
                         Spacer(modifier = Modifier.height(18.dp))
@@ -383,18 +402,21 @@ fun DetailScreen(
                                 .fillMaxWidth()
                                 .padding(bottom = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
                                 text = "Tracks",
                                 style = typo.title2,
                                 color = colors.labelPrimary
                             )
+                            Spacer(modifier = Modifier.weight(1f))
                             DetailFilterPill(
                                 query = filterQuery,
                                 onQueryChange = { filterQuery = it },
                                 placeholder = "Filter in $displayTitle",
-                                modifier = Modifier.width(240.dp)
+                                modifier = Modifier
+                                    .widthIn(min = 148.dp, max = 240.dp)
+                                    .weight(1.4f, fill = false)
                             )
                         }
                     }
@@ -789,7 +811,7 @@ private fun DetailPlayShufflePills(
     val type = AppleTheme.typography
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Button(
             onClick = onPlay,
@@ -797,6 +819,7 @@ private fun DetailPlayShufflePills(
                 containerColor = colors.accentButtonBg,
                 contentColor = colors.accentButtonText
             ),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .weight(1f)
@@ -808,7 +831,13 @@ private fun DetailPlayShufflePills(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Play", style = type.headline, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = "Play",
+                style = type.headline,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
+            )
         }
 
         Surface(
@@ -821,7 +850,9 @@ private fun DetailPlayShufflePills(
                 .heightIn(min = 48.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 10.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -836,7 +867,9 @@ private fun DetailPlayShufflePills(
                     text = "Shuffle",
                     style = type.headline,
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.accent
+                    color = colors.accent,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

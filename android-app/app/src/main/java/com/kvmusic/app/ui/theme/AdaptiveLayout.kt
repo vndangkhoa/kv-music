@@ -38,45 +38,38 @@ data class AdaptiveLayoutInfo(
     val foldPosture: FoldPosture = FoldPosture.FLAT,
     val widthDp: Dp = 400.dp,
     val heightDp: Dp = 800.dp,
-    val hasMiniPlayer: Boolean = false
+    val hasMiniPlayer: Boolean = false,
+    val isDetailOpen: Boolean = false
 ) {
     val gridColumns: Int
         get() = when (tier) {
             WindowTier.COMPACT -> 2
-            WindowTier.MEDIUM -> when {
-                foldPosture == FoldPosture.BOOK -> 4
-                widthDp >= 740.dp -> 4
-                else -> 3
-            }
-            WindowTier.EXPANDED -> if (widthDp >= 1000.dp) 4 else 3
-            WindowTier.DESKTOP -> if (widthDp >= 1520.dp) 6 else 5
+            WindowTier.MEDIUM -> if (widthDp >= 660.dp || foldPosture == FoldPosture.BOOK) 4 else 3
+            WindowTier.EXPANDED -> if (widthDp >= 960.dp) 5 else 4
+            WindowTier.DESKTOP -> if (widthDp >= 1440.dp) 6 else 5
         }
 
     val artistGridColumns: Int
         get() = when (tier) {
             WindowTier.COMPACT -> 3
             WindowTier.MEDIUM -> 4
-            WindowTier.EXPANDED -> if (widthDp >= 1000.dp) 5 else 4
-            WindowTier.DESKTOP -> 6
+            WindowTier.EXPANDED -> if (widthDp >= 960.dp) 6 else 5
+            WindowTier.DESKTOP -> if (widthDp >= 1440.dp) 7 else 6
         }
 
     val moodGridColumns: Int
         get() = when (tier) {
             WindowTier.COMPACT -> 2
-            WindowTier.MEDIUM -> if (foldPosture == FoldPosture.BOOK || widthDp >= 740.dp) 4 else 3
+            WindowTier.MEDIUM -> if (widthDp >= 660.dp || foldPosture == FoldPosture.BOOK) 4 else 3
             WindowTier.EXPANDED -> 4
             WindowTier.DESKTOP -> 5
         }
 
     val chartColumns: Int
-        get() = when (tier) {
-            WindowTier.COMPACT -> 1
-            WindowTier.MEDIUM -> if (widthDp >= 760.dp) 2 else 1
-            WindowTier.EXPANDED, WindowTier.DESKTOP -> 2
-        }
+        get() = if (widthDp >= 740.dp) 2 else 1
 
     val useGroupedTwoColumnQuickPicks: Boolean
-        get() = widthDp >= 760.dp
+        get() = widthDp >= 740.dp
 
     val horizontalPadding: Dp
         get() = when (tier) {
@@ -89,25 +82,28 @@ data class AdaptiveLayoutInfo(
     val maxReadableWidth: Dp
         get() = when (tier) {
             WindowTier.COMPACT -> Dp.Unspecified
-            WindowTier.MEDIUM -> 760.dp
-            WindowTier.EXPANDED -> 1040.dp
-            WindowTier.DESKTOP -> 1320.dp
+            WindowTier.MEDIUM -> 820.dp
+            WindowTier.EXPANDED -> 1160.dp
+            WindowTier.DESKTOP -> 1440.dp
         }
 
     val useBottomTabBar: Boolean
         get() = tier == WindowTier.COMPACT
 
+    val useTopFloatingTabBar: Boolean
+        get() = tier == WindowTier.MEDIUM || tier == WindowTier.EXPANDED
+
     val useNavigationRail: Boolean
-        get() = tier == WindowTier.MEDIUM
+        get() = false
 
     val useSidebar: Boolean
-        get() = tier == WindowTier.EXPANDED || tier == WindowTier.DESKTOP
+        get() = tier == WindowTier.MEDIUM || tier == WindowTier.EXPANDED || tier == WindowTier.DESKTOP
 
     val useDesktopTopBar: Boolean
         get() = tier == WindowTier.DESKTOP
 
     val useSplitDetail: Boolean
-        get() = (tier == WindowTier.MEDIUM && (widthDp >= 680.dp || foldPosture == FoldPosture.BOOK)) ||
+        get() = (tier == WindowTier.MEDIUM && (widthDp >= 600.dp || foldPosture == FoldPosture.BOOK)) ||
             tier == WindowTier.EXPANDED ||
             tier == WindowTier.DESKTOP
 
@@ -117,9 +113,9 @@ data class AdaptiveLayoutInfo(
     val bottomContentOverlayPadding: Dp
         get() = when {
             useDesktopTopBar -> 28.dp
-            useBottomTabBar && hasMiniPlayer -> 164.dp
-            useBottomTabBar -> 96.dp
-            hasMiniPlayer -> 104.dp
+            useBottomTabBar && !isDetailOpen && hasMiniPlayer -> 164.dp
+            useBottomTabBar && !isDetailOpen -> 96.dp
+            hasMiniPlayer -> 100.dp
             else -> 28.dp
         }
 }
@@ -129,6 +125,7 @@ val LocalAdaptiveLayout = staticCompositionLocalOf { AdaptiveLayoutInfo() }
 @Composable
 fun ProvideAdaptiveLayout(
     hasMiniPlayer: Boolean = false,
+    isDetailOpen: Boolean = false,
     content: @Composable (AdaptiveLayoutInfo) -> Unit
 ) {
     val context = LocalContext.current
@@ -166,13 +163,14 @@ fun ProvideAdaptiveLayout(
             w >= 600.dp || (w >= 520.dp && h < 480.dp) || foldPosture != FoldPosture.FLAT -> WindowTier.MEDIUM
             else -> WindowTier.COMPACT
         }
-        val info = remember(tier, foldPosture, w, h, hasMiniPlayer) {
+        val info = remember(tier, foldPosture, w, h, hasMiniPlayer, isDetailOpen) {
             AdaptiveLayoutInfo(
                 tier = tier,
                 foldPosture = foldPosture,
                 widthDp = w,
                 heightDp = h,
-                hasMiniPlayer = hasMiniPlayer
+                hasMiniPlayer = hasMiniPlayer,
+                isDetailOpen = isDetailOpen
             )
         }
         CompositionLocalProvider(LocalAdaptiveLayout provides info) {

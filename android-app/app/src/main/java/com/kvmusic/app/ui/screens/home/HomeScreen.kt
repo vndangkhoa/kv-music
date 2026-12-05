@@ -261,7 +261,7 @@ fun HomeScreen(
             ) {
                 AppleHomeHeader(
                     horizontalPadding = hPad,
-                    showUtilityButtons = !layout.useSidebar,
+                    showUtilityButtons = layout.useBottomTabBar,
                     onCastClick = { showCastDialog = true },
                     onSearchClick = onNavigateSearch,
                     onProfileClick = onNavigateSettings
@@ -297,7 +297,7 @@ fun HomeScreen(
                     ) {
                         AppleHomeHeader(
                             horizontalPadding = hPad,
-                            showUtilityButtons = !layout.useSidebar,
+                            showUtilityButtons = layout.useBottomTabBar,
                             onCastClick = { showCastDialog = true },
                             onSearchClick = onNavigateSearch,
                             onProfileClick = onNavigateSettings
@@ -800,7 +800,7 @@ private fun ArtistGridTile(
             contentDescription = artist.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .widthIn(max = 148.dp)
+                .widthIn(max = 140.dp)
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(CircleShape)
