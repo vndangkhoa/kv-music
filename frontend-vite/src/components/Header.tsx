@@ -228,7 +228,7 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled, sear
 
           {/* On Desktop when sidebar is collapsed, show inline tab pills so navigation stays one-click */}
           {layout.isDesktop && isGuideCollapsed && (
-            <nav aria-label="Primary sections" className="ml-2 flex items-center gap-1 p-1 rounded-full bg-[var(--apple-bg-tertiary)]/75 border border-[var(--apple-separator)]">
+            <nav aria-label="Primary sections" className="ml-2 flex items-center gap-1 p-1 rounded-full bg-[var(--apple-control-track)] border border-[var(--apple-separator)]">
               {TOP_NAV_TABS.map(({ to, label, icon: Icon, match }) => {
                 const active = match(location.pathname);
                 return (
@@ -236,10 +236,10 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled, sear
                     key={to}
                     to={to}
                     aria-current={active ? 'page' : undefined}
-                    className={`h-8 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13px] transition ${
+                    className={`h-8 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13px] border transition ${
                       active
-                        ? 'bg-[var(--apple-bg-secondary)] text-[var(--apple-accent)] font-semibold shadow-sm'
-                        : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] font-medium'
+                        ? 'bg-[var(--apple-control-active)] border-[var(--apple-control-active-border)] shadow-[var(--apple-control-active-shadow)] text-[var(--apple-accent)] font-semibold'
+                        : 'border-transparent text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] font-medium'
                     }`}
                   >
                     <Icon className="w-4 h-4" strokeWidth={active ? 2.25 : 1.8} />
@@ -255,7 +255,7 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled, sear
         {layout.useTopTabPill && (
           <nav
             aria-label="Top navigation tabs"
-            className="flex items-center gap-0.5 tablet:gap-1 p-1 rounded-full bg-[var(--apple-bg-tertiary)]/80 border border-[var(--apple-separator)] pwa-titlebar-nodrag overflow-x-auto no-scrollbar max-w-full"
+            className="flex items-center gap-0.5 tablet:gap-1 p-1 rounded-full bg-[var(--apple-control-track)] border border-[var(--apple-separator)] pwa-titlebar-nodrag overflow-x-auto no-scrollbar max-w-full"
           >
             {TOP_NAV_TABS.map(({ to, label, icon: Icon, match }) => {
               const active = match(location.pathname);
@@ -264,10 +264,10 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled, sear
                   key={to}
                   to={to}
                   aria-current={active ? 'page' : undefined}
-                  className={`h-8 tablet:h-9 px-2.5 tablet:px-3.5 rounded-full inline-flex items-center gap-1.5 text-[12px] tablet:text-[13px] whitespace-nowrap transition flex-shrink-0 ${
+                  className={`h-8 tablet:h-9 px-2.5 tablet:px-3.5 rounded-full inline-flex items-center gap-1.5 text-[12px] tablet:text-[13px] whitespace-nowrap border transition flex-shrink-0 ${
                     active
-                      ? 'bg-[var(--apple-bg-secondary)] text-[var(--apple-accent)] font-semibold shadow-sm'
-                      : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] font-medium'
+                      ? 'bg-[var(--apple-control-active)] border-[var(--apple-control-active-border)] shadow-[var(--apple-control-active-shadow)] text-[var(--apple-accent)] font-semibold'
+                      : 'border-transparent text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] font-medium'
                   }`}
                 >
                   <Icon className="w-4 h-4 flex-shrink-0" strokeWidth={active ? 2.3 : 1.8} />

@@ -4,6 +4,14 @@ All notable changes to KV Music will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.4] / [Docker 1.0.0-39] - 2026-12-06
+
+### Fixed
+- **Charts Reliability, Regional Sub-Tabs, TrackRow Layout & Dark Mode UI Polish (`frontend-vite`, `ChartsSection`, `TrackRow`, `library.ts`, `index.css`)**:
+  - **2-Column TrackRow Fix (`TrackRow.tsx`)**: Moved inline desktop hover actions from `sm:` to `desktop:` (`>=1200px`) and tightened rank/duration column spacing so song titles, artists, and timestamps never get squeezed out inside 2-column Foldable Charts or split-view Album/Playlist tables.
+  - **Charts API Resilience & Sub-Tabs (`library.ts`, `ChartsSection.tsx`)**: Added 25s timeout + automatic retry, 15-minute memory/storage cache with stale fallback, regional `Music Videos` / `Top 100` queries across regions (`Vietnam`, `Global`, `US`, `KR`, `JP`, `GB`), pinned header `Play All`, structured track-row shimmer skeletons (`TrackRowSkeleton`), and a `Retry` action on fetch errors.
+  - **Elevated Dark Mode Active Controls (`index.css`, `Header.tsx`, `Skeleton.tsx`)**: Added `--apple-control-track` / `--apple-control-active` tokens so active header pills and `.apple-segmented` controls stand out cleanly in Dark Mode alongside animated `.apple-skeleton` shimmer placeholders.
+
 ## [1.3.3] / [Docker 1.0.0-38] - 2026-12-06
 
 ### Changed

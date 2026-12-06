@@ -6,7 +6,7 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { libraryService } from '../services/library';
 import { Track, StaticPlaylist } from '../types';
 import TrackRow, { YtmCarousel, YtmMediaCard } from '../components/TrackRow';
-import Skeleton from '../components/Skeleton';
+import Skeleton, { TrackRowSkeleton } from '../components/Skeleton';
 import { safeStorage } from '../utils/safeStorage';
 import { useAdaptiveLayout } from '../hooks/useAdaptiveLayout';
 
@@ -272,16 +272,14 @@ export default function Discovery() {
           </div>
         </header>
 
-        {/* 2. Quick Picks — Snapping 4-Row Cards on Compact, Unified 2-Column Grouped Table on >= 740px */}
+        {/* 2. Quick Picks — Snapping 4-Row Cards on Compact, Unified 2-Column Grouped Table on >= 680px */}
         {quickPicksLoading && quickPicks.length === 0 ? (
           <section className="space-y-4">
             <Skeleton className="h-7 w-44" />
-            <div className="grid grid-cols-1 fold:grid-cols-2 gap-4">
-              {[1, 2].map(col => (
-                <div key={col} className="apple-group-card p-3 space-y-2">
-                  {[1, 2, 3, 4].map(row => (
-                    <Skeleton key={row} className="h-14 w-full rounded-xl" />
-                  ))}
+            <div className="grid grid-cols-1 fold:grid-cols-2 gap-4 fold-hinge-aware">
+              {(layout.useGroupedTwoColumn ? [1, 2] : [1]).map(col => (
+                <div key={col} className="apple-group-card p-1.5 overflow-hidden">
+                  <TrackRowSkeleton count={4} />
                 </div>
               ))}
             </div>

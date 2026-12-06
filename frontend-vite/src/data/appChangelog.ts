@@ -13,6 +13,16 @@ export interface AppChangelogEntry {
 
 export const APP_CHANGELOG: AppChangelogEntry[] = [
     {
+        version: '1.0.0-39',
+        date: '2026-12-06',
+        highlights: [
+            'Fixed Charts loading timeouts, 502 OOM stability & added 15-minute client caching + Retry recovery',
+            'Fixed 2-column TrackRow layout on Foldable & Tablet screens so track titles, artists & durations display cleanly',
+            'Polished Dark Mode active pill & segmented control elevation and structured shimmer TrackRow skeletons',
+            'Enabled region-aware Top Songs, Music Videos, Top 100 & Global Hits tabs across all chart regions',
+        ],
+    },
+    {
         version: '1.0.0-38',
         date: '2026-12-06',
         highlights: [

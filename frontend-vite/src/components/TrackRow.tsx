@@ -131,13 +131,13 @@ export default function TrackRow({
     };
 
     const rowInner = (
-        <div className="flex items-center gap-3 w-full min-w-0">
+        <div className="flex items-center gap-2.5 fold:gap-3 w-full min-w-0">
             {/* Optional Rank Index */}
             {index !== undefined && (
                 <div
                     className={`${
-                        rankDelta ? 'w-11' : 'w-6'
-                    } flex-shrink-0 flex items-center justify-center gap-1.5 text-center text-[13px] font-semibold text-[var(--apple-label-secondary)] tabular-nums`}
+                        rankDelta ? 'w-9' : 'w-6'
+                    } flex-shrink-0 flex items-center justify-center gap-1 text-center text-[13px] font-semibold text-[var(--apple-label-secondary)] tabular-nums`}
                 >
                     {isCurrent && isPlaying && hideCover ? (
                         <div className="flex items-end gap-[2px] h-3.5" aria-hidden="true">
@@ -243,7 +243,7 @@ export default function TrackRow({
             {/* Right Action Cluster + Duration */}
             <div className="flex items-center gap-1 flex-shrink-0">
                 <div
-                    className={`hidden sm:flex items-center gap-0.5 transition-opacity ${
+                    className={`hidden desktop:flex items-center gap-0.5 transition-opacity ${
                         isLiked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
                     }`}
                 >
@@ -322,7 +322,7 @@ export default function TrackRow({
                 </div>
 
                 {formattedDur && (
-                    <span className="text-[12px] text-[var(--apple-label-tertiary)] tabular-nums w-11 text-right flex-shrink-0">
+                    <span className="text-[12px] text-[var(--apple-label-tertiary)] tabular-nums w-9 text-right flex-shrink-0">
                         {formattedDur}
                     </span>
                 )}

@@ -123,25 +123,39 @@ setTimeout(async () => {
 
 const API_BASE = '/api';
 
-const apiFetch = async (path: string) => {
-    try {
+const apiFetch = async (
+    path: string,
+    timeoutMs: number = 15000,
+    retries: number = 1
+) => {
+    for (let attempt = 0; attempt <= retries; attempt++) {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout for real crawling
-
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
         try {
             const res = await fetch(`${API_BASE}${path}`, { signal: controller.signal });
             clearTimeout(timeoutId);
-            if (!res.ok) return null;
-            return res.json();
-        } catch (e) {
+            if (res.ok) {
+                return res.json();
+            }
+            if (res.status < 500 && res.status !== 429) {
+                return null;
+            }
+        } catch {
             clearTimeout(timeoutId);
-            return null;
         }
-    } catch {
-        return null;
+        if (attempt < retries) {
+            await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+        }
     }
-
+    return null;
 };
+
+const LIST_CACHE_TTL_MS = 15 * 60 * 1000;
+const memoryChartsCache = new Map<string, { ts: number; tracks: Track[] }>();
+const memoryArtistsCache = new Map<
+    string,
+    { ts: number; artists: Array<{ id: string; name: string; photo?: string; region: string; rank: number; followers: string; topTrack: string }> }
+>();
 
 const CACHE_KEY_INITIAL = 'initial_tracks_cache_v1';
 const prefetchedTrackIds = new Set<string>();
@@ -184,10 +198,6 @@ export function prefetchTracks(tracks: Array<{ id?: string }>, count = 3): void 
     for (const track of tracks.slice(0, count)) {
         prefetchTrack(track?.id);
     }
-}
-
-async function preFetchAudio(tracks: Track[]) {
-    prefetchTracks(tracks, 3);
 }
 
 export const libraryService = {
@@ -302,7 +312,6 @@ export const libraryService = {
         if (allTracks.length > 0) {
             safeStorage.setItem(CACHE_KEY_INITIAL, JSON.stringify(allTracks.slice(0, 30)));
             safeStorage.setItem(`${CACHE_KEY_INITIAL}_time`, Date.now().toString());
-            preFetchAudio(allTracks);
         }
 
         return allTracks;
@@ -810,34 +819,110 @@ async getLyrics(track: string, artist: string, videoId?: string): Promise<{ plai
     },
 
     async getCharts(chartType: string): Promise<Track[]> {
-        const res = await apiFetch(`/charts?chart_type=${encodeURIComponent(chartType)}`);
-        if (!res) return [];
+        const cacheKey = `kv_charts_cache_v1_${chartType}`;
+        let staleFallback: Track[] | null = null;
+
+        const memHit = memoryChartsCache.get(chartType);
+        if (memHit && memHit.tracks.length > 0) {
+            if (Date.now() - memHit.ts < LIST_CACHE_TTL_MS) {
+                return memHit.tracks;
+            }
+            staleFallback = memHit.tracks;
+        }
+
+        try {
+            const rawCached = safeStorage.getItem(cacheKey);
+            if (rawCached) {
+                const parsed = JSON.parse(rawCached) as { ts?: number; tracks?: Track[] };
+                if (Array.isArray(parsed?.tracks) && parsed.tracks.length > 0) {
+                    const cachedTracks = parsed.tracks.map(t => ({
+                        ...t,
+                        url: t.url && t.url.startsWith('/') ? t.url : `${streamUrl(t.id)}`
+                    }));
+                    staleFallback = cachedTracks;
+                    if (typeof parsed.ts === 'number' && Date.now() - parsed.ts < LIST_CACHE_TTL_MS) {
+                        memoryChartsCache.set(chartType, { ts: parsed.ts, tracks: cachedTracks });
+                        return cachedTracks;
+                    }
+                }
+            }
+        } catch {
+            /* ignore malformed cache */
+        }
+
+        const res = await apiFetch(`/charts?chart_type=${encodeURIComponent(chartType)}`, 25000, 1);
+        if (!res) {
+            return staleFallback || [];
+        }
         const data = res as { tracks?: Track[] };
         const tracks = (data.tracks || []).map(t => ({
             ...t,
             url: t.url && t.url.startsWith('/') ? t.url : `${streamUrl(t.id)}`
         }));
-        prefetchTracks(tracks, 2);
-        return tracks;
+        if (tracks.length > 0) {
+            const now = Date.now();
+            memoryChartsCache.set(chartType, { ts: now, tracks });
+            try {
+                safeStorage.setItem(cacheKey, JSON.stringify({ ts: now, tracks: tracks.slice(0, 50) }));
+            } catch {
+                /* ignore storage quota errors */
+            }
+            prefetchTracks(tracks, 1);
+            return tracks;
+        }
+        return staleFallback || [];
     },
 
     async getNewReleases(region: 'vn' | 'us' = 'vn'): Promise<Track[]> {
-        const res = await apiFetch(`/new-releases?region=${region}`);
+        const res = await apiFetch(`/new-releases?region=${region}`, 20000, 1);
         if (!res) return [];
         const data = res as { tracks?: Track[] };
         const tracks = (data.tracks || []).map(t => ({
             ...t,
             url: t.url && t.url.startsWith('/') ? t.url : `${streamUrl(t.id)}`
         }));
-        prefetchTracks(tracks, 2);
+        prefetchTracks(tracks, 1);
         return tracks;
     },
 
     async getArtists(region: 'vn' | 'us' | 'kr' | 'cn' = 'vn'): Promise<Array<{ id: string; name: string; photo?: string; region: string; rank: number; followers: string; topTrack: string }>> {
-        const res = await apiFetch(`/artists?region=${region}`);
+        const cacheKey = `kv_artists_cache_v1_${region}`;
+        let staleFallback: Array<{ id: string; name: string; photo?: string; region: string; rank: number; followers: string; topTrack: string }> | null = null;
+
+        const memHit = memoryArtistsCache.get(region);
+        if (memHit && memHit.artists.length > 0) {
+            if (Date.now() - memHit.ts < LIST_CACHE_TTL_MS) {
+                return memHit.artists;
+            }
+            staleFallback = memHit.artists;
+        }
+
+        try {
+            const rawCached = safeStorage.getItem(cacheKey);
+            if (rawCached) {
+                const parsed = JSON.parse(rawCached) as {
+                    ts?: number;
+                    artists?: Array<{ id: string; name: string; photo?: string; region: string; rank: number; followers: string; topTrack: string }>;
+                };
+                if (Array.isArray(parsed?.artists) && parsed.artists.length > 0) {
+                    staleFallback = parsed.artists;
+                    if (typeof parsed.ts === 'number' && Date.now() - parsed.ts < LIST_CACHE_TTL_MS) {
+                        memoryArtistsCache.set(region, { ts: parsed.ts, artists: parsed.artists });
+                        return parsed.artists;
+                    }
+                }
+            }
+        } catch {
+            /* ignore */
+        }
+
+        const res = await apiFetch(`/artists?region=${region}`, 25000, 1);
         const data = res as { artists?: Array<{ name: string; photo: string; followers: string }> } | null;
         const list = data?.artists || [];
-        return list.map((art, index) => {
+        if (list.length === 0) {
+            return staleFallback || [];
+        }
+        const mapped = list.map((art, index) => {
             const avatarUrl = art.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(art.name)}&background=00a8ff&color=fff&size=128&rounded=true&bold=true`;
             return {
                 id: `artist-${art.name.replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g, '-').toLowerCase()}`,
@@ -849,6 +934,14 @@ async getLyrics(track: string, artist: string, videoId?: string): Promise<{ plai
                 topTrack: ''
             };
         });
+        const now = Date.now();
+        memoryArtistsCache.set(region, { ts: now, artists: mapped });
+        try {
+            safeStorage.setItem(cacheKey, JSON.stringify({ ts: now, artists: mapped }));
+        } catch {
+            /* ignore */
+        }
+        return mapped;
     },
 
     async getSmartSuggestions(history: Track[] = [], likedTracks: Track[] = []): Promise<{ tracks: Track[]; reason: string }> {
