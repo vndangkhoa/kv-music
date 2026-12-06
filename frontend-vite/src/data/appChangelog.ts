@@ -13,6 +13,14 @@ export interface AppChangelogEntry {
 
 export const APP_CHANGELOG: AppChangelogEntry[] = [
     {
+        version: '1.0.0-41',
+        date: '2026-12-06',
+        highlights: [
+            'Fixed cold-start race where /api/home could cache an empty Browse map on first server boot',
+            'Added automatic /api/browse & /api/charts fallback and non-empty cache merge so Browse shelves never stall on skeletons',
+        ],
+    },
+    {
         version: '1.0.0-40',
         date: '2026-12-06',
         highlights: [

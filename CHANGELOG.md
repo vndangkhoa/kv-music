@@ -4,6 +4,13 @@ All notable changes to KV Music will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.6] / [Docker 1.0.0-41] - 2026-12-06
+
+### Fixed
+- **Cold-Start `/api/home` Snapshot Completeness & Fallback Resilience (`backend-rust`, `frontend-vite`)**:
+  - **Synchronous Browse Hydration (`spotdl.rs`, `api.rs`)**: Added `SpotdlService::ensure_country_loaded` so `refresh_country_home_snapshot` awaits initial Browse population instead of persisting an empty `browse` map on cold start, merges/preserves existing non-empty sections across refreshes, marks incomplete snapshots stale immediately, and seeds `browse_cache` from disk on startup.
+  - **Client Partial-Payload Fallback & Cache Merge (`Discovery.tsx`, `library.ts`)**: `persistHomeSnapshot` now preserves previously cached non-empty Browse/Quick Picks/Trending/Artist slices when partial payloads arrive, and `syncHomeSnapshot` falls back to `/api/browse` or `/api/charts` whenever a snapshot omits Browse or Quick Picks instead of leaving shimmer skeletons behind.
+
 ## [1.3.5] / [Docker 1.0.0-40] - 2026-12-06
 
 ### Changed

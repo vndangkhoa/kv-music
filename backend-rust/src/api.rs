@@ -2313,14 +2313,7 @@ async fn refresh_country_home_snapshot(state: Arc<AppState>, country: String) ->
     let state_artists = state.clone();
 
     let (browse_map, chart_res, artists_res) = tokio::join!(
-        async move {
-            state_browse.spotdl.ensure_country_cached(&country_browse).await;
-            let cache = state_browse.spotdl.browse_cache.read().await;
-            cache
-                .get(&country_browse)
-                .cloned()
-                .unwrap_or_else(|| cache.get("VN").cloned().unwrap_or_default())
-        },
+        state_browse.spotdl.ensure_country_loaded(&country_browse),
         state_charts.spotdl.fetch_chart_tracks(trending_url, 30),
         fetch_artists_cached(&state_artists, artist_region),
     );
@@ -2357,32 +2350,68 @@ async fn refresh_country_home_snapshot(state: Arc<AppState>, country: String) ->
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
 
-    let snap = HomeSnapshot {
-        country: country.clone(),
-        updated_at: now_unix,
-        browse: browse_map,
-        quick_picks,
-        trending,
-        artists,
-    };
-
-    let should_persist = !snap.browse.is_empty() || !snap.quick_picks.is_empty();
-    let disk_copy = if should_persist {
+    let (merged, disk_copy) = {
         let mut store = home_snapshot_store().write().await;
-        store.insert(
-            country.clone(),
-            HomeSnapshotEntry {
-                fetched_at: std::time::Instant::now(),
-                snapshot: snap.clone(),
-            },
-        );
-        let mut out = std::collections::HashMap::new();
-        for (k, v) in store.iter() {
-            out.insert(k.clone(), v.snapshot.clone());
-        }
-        Some(out)
-    } else {
-        None
+        let existing = store.get(&country).map(|e| e.snapshot.clone());
+
+        let final_browse = if !browse_map.is_empty() {
+            browse_map
+        } else {
+            existing.as_ref().map(|e| e.browse.clone()).unwrap_or_default()
+        };
+        let final_quick_picks = if !quick_picks.is_empty() {
+            quick_picks
+        } else {
+            existing.as_ref().map(|e| e.quick_picks.clone()).unwrap_or_default()
+        };
+        let final_trending = if !trending.is_empty() {
+            trending
+        } else {
+            existing.as_ref().map(|e| e.trending.clone()).unwrap_or_default()
+        };
+        let final_artists = if !artists.is_empty() {
+            artists
+        } else {
+            existing.as_ref().map(|e| e.artists.clone()).unwrap_or_default()
+        };
+
+        let merged = HomeSnapshot {
+            country: country.clone(),
+            updated_at: now_unix,
+            browse: final_browse,
+            quick_picks: final_quick_picks,
+            trending: final_trending,
+            artists: final_artists,
+        };
+
+        let should_persist = !merged.browse.is_empty() || !merged.quick_picks.is_empty();
+        let disk_copy = if should_persist {
+            // Only mark as fresh if both browse and quick_picks are populated;
+            // otherwise mark slightly stale so next request or cycle completes it cleanly.
+            let complete = !merged.browse.is_empty() && !merged.quick_picks.is_empty();
+            let fetched_at = if complete {
+                std::time::Instant::now()
+            } else {
+                std::time::Instant::now()
+                    .checked_sub(std::time::Duration::from_secs(905))
+                    .unwrap_or_else(std::time::Instant::now)
+            };
+            store.insert(
+                country.clone(),
+                HomeSnapshotEntry {
+                    fetched_at,
+                    snapshot: merged.clone(),
+                },
+            );
+            let mut out = std::collections::HashMap::new();
+            for (k, v) in store.iter() {
+                out.insert(k.clone(), v.snapshot.clone());
+            }
+            Some(out)
+        } else {
+            None
+        };
+        (merged, disk_copy)
     };
 
     if let Some(map) = disk_copy {
@@ -2394,7 +2423,7 @@ async fn refresh_country_home_snapshot(state: Arc<AppState>, country: String) ->
         set.remove(&country);
     }
 
-    Some(snap)
+    Some(merged)
 }
 
 pub fn init_home_snapshot_cache(state: Arc<AppState>) {
@@ -2404,16 +2433,25 @@ pub fn init_home_snapshot_cache(state: Arc<AppState>) {
         if let Ok(saved) = serde_json::from_str::<std::collections::HashMap<String, HomeSnapshot>>(&raw) {
             let loaded_count = saved.len();
             if let Ok(mut store) = home_snapshot_store().try_write() {
-                // Mark booted disk snapshot slightly stale so background refresh refreshes once cleanly,
-                // while still serving immediately for any client opening the page.
-                let stale_instant = std::time::Instant::now()
+                let mut browse_guard = state.spotdl.browse_cache.try_write().ok();
+                let stale_refresh = std::time::Instant::now()
                     .checked_sub(std::time::Duration::from_secs(720))
                     .unwrap_or_else(std::time::Instant::now);
+                let incomplete_stale = std::time::Instant::now()
+                    .checked_sub(std::time::Duration::from_secs(905))
+                    .unwrap_or_else(std::time::Instant::now);
+
                 for (country, snap) in saved {
+                    if !snap.browse.is_empty() {
+                        if let Some(ref mut bg) = browse_guard {
+                            bg.insert(country.clone(), snap.browse.clone());
+                        }
+                    }
+                    let incomplete = snap.browse.is_empty() || snap.quick_picks.is_empty();
                     store.insert(
                         country,
                         HomeSnapshotEntry {
-                            fetched_at: stale_instant,
+                            fetched_at: if incomplete { incomplete_stale } else { stale_refresh },
                             snapshot: snap,
                         },
                     );
@@ -2443,7 +2481,12 @@ pub async fn home_handler(
 
     let (exact_hit, is_fresh, fallback_hit) = {
         let store = home_snapshot_store().read().await;
-        let exact = store.get(&country).map(|e| (e.snapshot.clone(), e.fetched_at.elapsed() < ttl));
+        let exact = store.get(&country).map(|e| {
+            let fresh = e.fetched_at.elapsed() < ttl
+                && !e.snapshot.browse.is_empty()
+                && !e.snapshot.quick_picks.is_empty();
+            (e.snapshot.clone(), fresh)
+        });
         let fb = if exact.is_none() && country != "VN" {
             store.get("VN").map(|e| e.snapshot.clone())
         } else {
@@ -2452,8 +2495,25 @@ pub async fn home_handler(
         (exact.as_ref().map(|x| x.0.clone()), exact.as_ref().map(|x| x.1).unwrap_or(false), fb)
     };
 
-    if let Some(snap) = exact_hit {
-        if !is_fresh {
+    if let Some(mut snap) = exact_hit {
+        if snap.browse.is_empty() {
+            let patched = {
+                let cache = state.spotdl.browse_cache.read().await;
+                cache
+                    .get(&country)
+                    .filter(|m| !m.is_empty())
+                    .cloned()
+                    .or_else(|| cache.get("VN").filter(|m| !m.is_empty()).cloned())
+            };
+            if let Some(b) = patched {
+                snap.browse = b.clone();
+                let mut store = home_snapshot_store().write().await;
+                if let Some(entry) = store.get_mut(&country) {
+                    entry.snapshot.browse = b;
+                }
+            }
+        }
+        if !is_fresh || snap.browse.is_empty() || snap.quick_picks.is_empty() {
             let st = state.clone();
             let c = country.clone();
             tokio::spawn(async move {
@@ -2463,7 +2523,13 @@ pub async fn home_handler(
         return (StatusCode::OK, Json(snap)).into_response();
     }
 
-    if let Some(fb) = fallback_hit {
+    if let Some(mut fb) = fallback_hit {
+        if fb.browse.is_empty() {
+            let cache = state.spotdl.browse_cache.read().await;
+            if let Some(b) = cache.get("VN").filter(|m| !m.is_empty()).cloned() {
+                fb.browse = b;
+            }
+        }
         let st = state.clone();
         let c = country.clone();
         tokio::spawn(async move {

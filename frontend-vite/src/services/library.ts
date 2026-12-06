@@ -228,22 +228,45 @@ function normalizeHomePayload(raw: any): HomeSnapshotData | null {
     };
 }
 
-function persistHomeSnapshot(snap: HomeSnapshotData): void {
-    memoryHomeSnapshot = snap;
+function readRawCachedHomeSnapshot(): HomeSnapshotData | null {
+    if (memoryHomeSnapshot) return memoryHomeSnapshot;
     try {
-        safeStorage.setItem(HOME_SNAPSHOT_CACHE_KEY, JSON.stringify(snap));
-        if (Object.keys(snap.browse).length > 0) {
-            safeStorage.setItem('nct_browse_cache_v1', JSON.stringify(snap.browse));
+        const raw = safeStorage.getItem(HOME_SNAPSHOT_CACHE_KEY);
+        if (!raw) return null;
+        return normalizeHomePayload(JSON.parse(raw));
+    } catch {
+        return null;
+    }
+}
+
+function persistHomeSnapshot(snap: HomeSnapshotData): void {
+    const prev = readRawCachedHomeSnapshot();
+    const merged: HomeSnapshotData = prev
+        ? {
+              country: snap.country || prev.country,
+              updated_at: snap.updated_at || prev.updated_at,
+              browse: Object.keys(snap.browse || {}).length > 0 ? snap.browse : prev.browse,
+              quick_picks: (snap.quick_picks || []).length > 0 ? snap.quick_picks : prev.quick_picks,
+              trending: (snap.trending || []).length > 0 ? snap.trending : prev.trending,
+              artists: (snap.artists || []).length > 0 ? snap.artists : prev.artists,
+          }
+        : snap;
+
+    memoryHomeSnapshot = merged;
+    try {
+        safeStorage.setItem(HOME_SNAPSHOT_CACHE_KEY, JSON.stringify(merged));
+        if (Object.keys(merged.browse).length > 0) {
+            safeStorage.setItem('nct_browse_cache_v1', JSON.stringify(merged.browse));
         }
         const now = Date.now();
-        if (snap.quick_picks.length > 0) {
-            memoryChartsCache.set('trending', { ts: now, tracks: snap.quick_picks });
-            safeStorage.setItem('kv_charts_cache_v1_trending', JSON.stringify({ ts: now, tracks: snap.quick_picks }));
+        if (merged.quick_picks.length > 0) {
+            memoryChartsCache.set('trending', { ts: now, tracks: merged.quick_picks });
+            safeStorage.setItem('kv_charts_cache_v1_trending', JSON.stringify({ ts: now, tracks: merged.quick_picks }));
         }
-        if (snap.artists.length > 0) {
-            const r = snap.artists[0].region || 'vn';
-            memoryArtistsCache.set(r, { ts: now, artists: snap.artists });
-            safeStorage.setItem(`kv_artists_cache_v1_${r}`, JSON.stringify({ ts: now, artists: snap.artists }));
+        if (merged.artists.length > 0) {
+            const r = merged.artists[0].region || 'vn';
+            memoryArtistsCache.set(r, { ts: now, artists: merged.artists });
+            safeStorage.setItem(`kv_artists_cache_v1_${r}`, JSON.stringify({ ts: now, artists: merged.artists }));
         }
     } catch {
         /* ignore storage quota errors */

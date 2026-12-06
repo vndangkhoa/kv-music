@@ -538,6 +538,24 @@ impl SpotdlService {
         }
     }
 
+    pub async fn ensure_country_loaded(&self, country: &str) -> HashMap<String, Vec<StaticPlaylist>> {
+        let country = country.to_uppercase();
+        {
+            let cache = self.browse_cache.read().await;
+            if let Some(existing) = cache.get(&country) {
+                if !existing.is_empty() {
+                    return existing.clone();
+                }
+            }
+        }
+        self.fetch_browse_content(&country, &self.browse_cache).await;
+        let cache = self.browse_cache.read().await;
+        cache
+            .get(&country)
+            .cloned()
+            .unwrap_or_else(|| cache.get("VN").cloned().unwrap_or_default())
+    }
+
     fn strip_ytsearch_prefix(raw: &str) -> String {
         let mut s = raw.trim();
         for prefix in ["ytsearch", "ytmusicsearch"] {

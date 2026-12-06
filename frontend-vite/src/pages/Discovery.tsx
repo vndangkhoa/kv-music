@@ -71,18 +71,23 @@ export default function Discovery() {
   const playHistory = usePlayerStore(s => s.playHistory);
 
   const syncHomeSnapshot = async (forceNetwork = false) => {
+    let hasBrowse = Object.keys(browseData || {}).length > 0;
+    let hasPicks = (defaultQuickPicks || []).length > 0;
+
     try {
       const snap = await libraryService.getHomeSnapshot(forceNetwork);
       if (snap) {
         if (Object.keys(snap.browse).length > 0) {
           setBrowseData(snap.browse);
           setLoading(false);
+          hasBrowse = true;
         }
         const picks = snap.quick_picks.length > 0 ? snap.quick_picks : snap.trending;
         if (picks.length > 0) {
           setDefaultQuickPicks(picks);
           setQuickPicks((prev) => (selectedMood === 'All' || prev.length === 0 ? picks : prev));
           setQuickPicksLoading(false);
+          hasPicks = true;
         }
         const trend = snap.trending.length > 0 ? snap.trending : picks;
         if (trend.length > 0) {
@@ -93,34 +98,41 @@ export default function Discovery() {
           setArtists(snap.artists.slice(0, 12));
           setArtistsLoading(false);
         }
-        return;
       }
     } catch (e) {
       console.error('home snapshot sync error', e);
     }
 
-    // Legacy fallback if /api/home is unavailable
-    try {
-      const [browse, charts] = await Promise.all([
-        libraryService.getBrowseContent().catch(() => ({} as Record<string, StaticPlaylist[]>)),
-        libraryService.getCharts('trending').catch(() => [] as Track[]),
-      ]);
-      if (Object.keys(browse).length > 0) {
-        setBrowseData(browse);
-      }
-      if (charts.length > 0) {
-        setTrendingTracks(charts.slice(0, 10));
-        setDefaultQuickPicks(charts.slice(0, 20));
-        if (selectedMood === 'All') {
-          setQuickPicks(charts.slice(0, 20));
+    // Fallback for any missing piece (e.g. empty browse on initial snapshot or legacy backend)
+    if (!hasBrowse || !hasPicks) {
+      try {
+        const [browse, charts] = await Promise.all([
+          !hasBrowse
+            ? libraryService.getBrowseContent().catch(() => ({} as Record<string, StaticPlaylist[]>))
+            : Promise.resolve({} as Record<string, StaticPlaylist[]>),
+          !hasPicks
+            ? libraryService.getCharts('trending').catch(() => [] as Track[])
+            : Promise.resolve([] as Track[]),
+        ]);
+        if (!hasBrowse && Object.keys(browse).length > 0) {
+          setBrowseData(browse);
         }
+        if (!hasPicks && charts.length > 0) {
+          setTrendingTracks(charts.slice(0, 10));
+          setDefaultQuickPicks(charts.slice(0, 20));
+          if (selectedMood === 'All') {
+            setQuickPicks(charts.slice(0, 20));
+          }
+        }
+      } catch (err) {
+        console.error('Discovery legacy fallback error', err);
       }
-    } finally {
-      setLoading(false);
-      setQuickPicksLoading(false);
-      setTrendingLoading(false);
-      setArtistsLoading(false);
     }
+
+    setLoading(false);
+    setQuickPicksLoading(false);
+    setTrendingLoading(false);
+    setArtistsLoading(false);
   };
 
   const loadArtists = async (regionChip: ArtistRegionChip, showSpinner = true) => {
