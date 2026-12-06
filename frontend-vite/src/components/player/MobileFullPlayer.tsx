@@ -176,7 +176,7 @@ export default function MobileFullPlayer() {
       <AnimatePresence>
         {currentTrack && isFullScreenOpen && (
           <motion.div
-            key="ytm-mobile-full-player"
+            key="apple-mobile-full-player"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -185,469 +185,465 @@ export default function MobileFullPlayer() {
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={0.25}
             onDragEnd={handleDragEnd}
-            className="fixed inset-0 z-[70] flex flex-col bg-[#030303] touch-pan-y overflow-hidden select-none"
+            className="fixed inset-0 z-[70] flex flex-col bg-[var(--apple-bg-primary)] text-[var(--apple-label-primary)] touch-pan-y overflow-hidden select-none"
           >
-        {/* Blurred Album Art Ambient Backdrop */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          {currentTrack.cover_url && (
-            <img
-              key={`bg-${currentTrack.cover_url}`}
-              src={currentTrack.cover_url}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 w-full h-[55vh] object-cover blur-[80px] opacity-30 scale-125"
-              draggable={false}
-            />
-          )}
-          <div
-            className="absolute inset-0"
-            style={{
-              background: 'linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, #030303 65%)',
-            }}
-          />
-        </div>
-
-        {/* Main Full-Screen Watch Body */}
-        <div className="relative z-10 flex-1 flex flex-col min-h-0 pt-[max(10px,env(safe-area-inset-top))]">
-          {/* Top Header Bar: Collapse Chevron + Song/Video Pill + Overflow Menu */}
-          <div className="flex items-center justify-between px-4 py-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsFullScreenOpen(false)}
-              className="w-11 h-11 rounded-full flex items-center justify-center text-white hover:bg-white/10 transition"
-              aria-label="Collapse player"
-            >
-              <ChevronDown className="w-6 h-6" />
-            </button>
-
-            <div
-              role="group"
-              aria-label="Playback mode"
-              className="inline-flex items-center bg-[#181818]/90 border border-white/10 rounded-full p-0.5"
-            >
-              <button
-                type="button"
-                onClick={() => handleModeSwitch(false)}
-                className={`px-4 h-7 rounded-full text-[13px] font-medium transition ${
-                  !isVideoMode ? 'bg-[#282828] text-white' : 'text-white/50 hover:text-white'
-                }`}
-              >
-                Song
-              </button>
-              <button
-                type="button"
-                onClick={() => handleModeSwitch(true)}
-                className={`px-4 h-7 rounded-full text-[13px] font-medium transition ${
-                  isVideoMode ? 'bg-[#282828] text-white' : 'text-white/50 hover:text-white'
-                }`}
-              >
-                Video
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowOverflowSheet(true)}
-              className="w-11 h-11 rounded-full flex items-center justify-center text-white hover:bg-white/10 transition"
-              aria-label="More options"
-            >
-              <MoreVertical className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Artwork / Video Canvas */}
-          <div {...artworkSwipe} className="flex-1 min-h-0 flex items-center justify-center px-7 py-2">
-            {!isVideoMode ? (
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.div
-                  key={currentTrack.id}
-                  initial={{ x: 64, opacity: 0 }}
-                  animate={{ x: 0, opacity: 1 }}
-                  exit={{ x: -64, opacity: 0 }}
-                  transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-                  className="w-full max-w-[340px] max-h-full aspect-square rounded-[12px] overflow-hidden shadow-2xl bg-[#181818] border border-white/10"
-                >
-                  <CoverImage
-                    src={currentTrack.cover_url}
-                    alt={currentTrack.title}
-                    className="w-full h-full object-cover pointer-events-none"
-                  />
-                </motion.div>
-              </AnimatePresence>
-            ) : isYouTubeVideoId(currentTrack.id) ? (
-              <div className="w-full aspect-video rounded-[12px] overflow-hidden bg-black relative shadow-2xl border border-white/10">
-                <VideoPlayer
-                  videoId={currentTrack.id}
-                  isPlaying={isPlaying}
-                  onPlay={() => {
-                    if (!isPlaying) togglePlay();
-                  }}
-                  onPause={() => {
-                    if (isPlaying) togglePlay();
-                  }}
-                  onEnded={nextTrack}
-                  onTimeUpdate={(t) => setProgress(t)}
-                  className="w-full h-full"
-                />
-              </div>
-            ) : (
-              <div className="w-full aspect-video rounded-[12px] overflow-hidden bg-[#181818] relative shadow-2xl border border-white/10 flex items-center justify-center">
-                <CoverImage
+            {/* Blurred Album Art Ambient Backdrop */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {currentTrack.cover_url && (
+                <img
+                  key={`bg-${currentTrack.cover_url}`}
                   src={currentTrack.cover_url}
-                  alt={currentTrack.title}
-                  className="w-24 h-24 rounded-[8px] shadow-xl"
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 w-full h-[55vh] object-cover blur-[85px] opacity-30 scale-125"
+                  draggable={false}
                 />
+              )}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(to bottom, transparent 0%, var(--apple-bg-primary) 68%)',
+                }}
+              />
+            </div>
+
+            {/* Main Full-Screen Body */}
+            <div className="relative z-10 flex-1 flex flex-col min-h-0 pt-[max(8px,env(safe-area-inset-top))]">
+              {/* Grabber */}
+              <div className="flex justify-center pt-1 pb-1 shrink-0" aria-hidden="true">
+                <div className="w-9 h-1 rounded-full bg-[var(--apple-separator-strong)]" />
               </div>
-            )}
-          </div>
 
-          {/* Left-Aligned Title + Artist */}
-          <div className="px-7 mb-3 shrink-0">
-            <h2 className="ytm-display-font text-[22px] font-bold text-white truncate leading-tight">
-              {currentTrack.title}
-            </h2>
-            <p className="text-[15px] text-white/70 truncate mt-1">{currentTrack.artist}</p>
-          </div>
-
-          {/* Horizontally Scrollable 36px Action Pills */}
-          <div className="px-7 mb-4 shrink-0 flex items-center gap-2 overflow-x-auto no-scrollbar">
-            {/* Combined Like | Dislike Pill */}
-            <div className="h-9 rounded-full bg-white/10 inline-flex items-center shrink-0 overflow-hidden">
-              <button
-                type="button"
-                onClick={handleLike}
-                aria-label="Like"
-                aria-pressed={isLiked}
-                className={`px-3.5 h-full inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-white/10 transition ${
-                  isLiked ? 'text-white' : 'text-white/90'
-                }`}
-              >
-                <ThumbsUp className="w-4 h-4" fill={isLiked ? 'currentColor' : 'none'} />
-                <span>{isLiked ? 'Liked' : 'Like'}</span>
-              </button>
-              <span className="w-px h-4 bg-white/15" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={handleDislike}
-                aria-label="Dislike"
-                aria-pressed={isDisliked}
-                className={`px-3 h-full inline-flex items-center justify-center hover:bg-white/10 transition ${
-                  isDisliked ? 'text-white' : 'text-white/80'
-                }`}
-              >
-                <ThumbsDown className="w-4 h-4" fill={isDisliked ? 'currentColor' : 'none'} />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setActiveSheetTab('lyrics')}
-              className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center gap-1.5 text-[13px] font-medium text-white shrink-0 transition"
-            >
-              <Mic2 className="w-4 h-4" />
-              <span>Lyrics</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowAddToPlaylist(true)}
-              className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center gap-1.5 text-[13px] font-medium text-white shrink-0 transition"
-            >
-              <ListPlus className="w-4 h-4" />
-              <span>Save</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShare}
-              className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center gap-1.5 text-[13px] font-medium text-white shrink-0 transition"
-            >
-              <Share2 className="w-4 h-4" />
-              <span>Share</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDownload}
-              disabled={downloadStatus === 'downloading'}
-              className="h-9 px-3.5 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center gap-1.5 text-[13px] font-medium text-white shrink-0 transition disabled:opacity-60"
-            >
-              {downloadStatus === 'downloading' ? (
-                <div className="w-4 h-4 border-2 border-white/50 border-t-white rounded-full animate-spin" />
-              ) : downloadStatus === 'done' ? (
-                <Check className="w-4 h-4 text-green-400" />
-              ) : (
-                <Download className="w-4 h-4" />
-              )}
-              <span>
-                {downloadStatus === 'downloading'
-                  ? 'Saving...'
-                  : downloadStatus === 'done'
-                    ? 'Saved'
-                    : 'Download'}
-              </span>
-            </button>
-          </div>
-
-          {/* 2px White Range Scrubber + Timestamps */}
-          <div className="px-7 mb-4 shrink-0">
-            <input
-              type="range"
-              min={0}
-              max={maxDuration}
-              step={0.1}
-              value={Math.min(maxDuration, displayedProgress)}
-              onPointerDown={() => setScrubValue(progress)}
-              onChange={(e) => {
-                const val = parseFloat(e.target.value);
-                setScrubValue(val);
-              }}
-              onPointerUp={(e) => {
-                const val = parseFloat((e.target as HTMLInputElement).value);
-                seekTo(val);
-                setScrubValue(null);
-              }}
-              onKeyUp={(e) => {
-                const val = parseFloat((e.target as HTMLInputElement).value);
-                seekTo(val);
-                setScrubValue(null);
-              }}
-              aria-label="Seek track"
-              aria-valuetext={`${formatTime(displayedProgress)} of ${formatTime(duration)}`}
-              className="ytm-range w-full h-6"
-              style={
-                {
-                  '--slider-track-size': '2px',
-                  '--slider-thumb-size': '12px',
-                  '--slider-track-color': 'rgba(255, 255, 255, 0.25)',
-                  '--slider-fill-color': '#FFFFFF',
-                  '--slider-thumb-color': '#FFFFFF',
-                  '--slider-progress': `${progressPct}%`,
-                } as React.CSSProperties
-              }
-            />
-            <div className="flex justify-between text-[12px] text-white/70 tabular-nums -mt-1">
-              <span>{formatTime(displayedProgress)}</span>
-              <span>{formatTime(duration)}</span>
-            </div>
-          </div>
-
-          {/* 5-Button Transport Controls with 72px Solid White Play/Pause Circle */}
-          <div className="px-7 mb-5 shrink-0 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={toggleShuffle}
-              aria-label="Shuffle"
-              aria-pressed={shuffle}
-              className={`w-10 h-10 rounded-full flex items-center justify-center transition ${
-                shuffle ? 'text-white' : 'text-white/50 hover:text-white'
-              }`}
-            >
-              <Shuffle className="w-5 h-5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={prevTrack}
-              aria-label="Previous track"
-              className="w-12 h-12 rounded-full flex items-center justify-center text-white active:scale-95 transition"
-            >
-              <SkipBack className="w-8 h-8 fill-current" />
-            </button>
-
-            <button
-              type="button"
-              onClick={togglePlay}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-              className="w-[72px] h-[72px] rounded-full bg-white text-[#030303] flex items-center justify-center active:scale-95 transition shadow-xl"
-            >
-              {isBuffering ? (
-                <div className="w-7 h-7 border-[3px] border-[#030303]/30 border-t-[#030303] rounded-full animate-spin" />
-              ) : isPlaying ? (
-                <Pause className="w-9 h-9 fill-current" />
-              ) : (
-                <Play className="w-9 h-9 fill-current ml-1" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={nextTrack}
-              aria-label="Next track"
-              className="w-12 h-12 rounded-full flex items-center justify-center text-white active:scale-95 transition"
-            >
-              <SkipForward className="w-8 h-8 fill-current" />
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleRepeat}
-              aria-label={`Repeat: ${repeatMode}`}
-              className={`w-10 h-10 rounded-full flex items-center justify-center transition ${
-                repeatMode !== 'none' ? 'text-white' : 'text-white/50 hover:text-white'
-              }`}
-            >
-              {repeatMode === 'one' ? (
-                <Repeat1 className="w-5 h-5" />
-              ) : (
-                <Repeat className="w-5 h-5" />
-              )}
-            </button>
-          </div>
-
-          {/* Docked UP NEXT | LYRICS | RELATED Bottom Tab Strip */}
-          <div className="mt-auto shrink-0 bg-[#141414]/95 border-t border-white/10 rounded-t-[16px] pb-[env(safe-area-inset-bottom)]">
-            <div className="grid grid-cols-3 h-12">
-              {([
-                { id: 'upnext', label: 'UP NEXT' },
-                { id: 'lyrics', label: 'LYRICS' },
-                { id: 'related', label: 'RELATED' },
-              ] as const).map(tab => (
+              {/* Top Header Bar: Collapse + Song/Video Segmented + Overflow */}
+              <div className="flex items-center justify-between px-4 py-1 shrink-0">
                 <button
-                  key={tab.id}
                   type="button"
-                  onClick={() => setActiveSheetTab(tab.id)}
-                  className="text-[12px] font-medium uppercase tracking-[0.04em] text-white/75 hover:text-white transition"
+                  onClick={() => setIsFullScreenOpen(false)}
+                  className="w-11 h-11 rounded-full apple-glass flex items-center justify-center text-[var(--apple-label-primary)] transition"
+                  aria-label="Collapse player"
                 >
-                  {tab.label}
+                  <ChevronDown className="w-5 h-5" />
                 </button>
-              ))}
-            </div>
-          </div>
-        </div>
 
-        {/* Expanded Bottom Sheet Overlay (UP NEXT / LYRICS / RELATED) */}
-        <AnimatePresence>
-          {activeSheetTab && (
-            <motion.div
-              key="ytm-mobile-sheet"
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 32, stiffness: 320 }}
-              className="fixed inset-0 z-[75] bg-[#030303] flex flex-col pt-[max(8px,env(safe-area-inset-top))]"
-            >
-              {/* Collapsed Mini Player Header at Top */}
-              <div className="h-16 px-4 flex items-center gap-3 bg-[#141414] border-b border-white/10 shrink-0">
-                <CoverImage
-                  src={currentTrack.cover_url}
-                  alt={currentTrack.title}
-                  className="w-11 h-11 rounded-[4px] flex-shrink-0 object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-medium text-white truncate">{currentTrack.title}</p>
-                  <p className="text-[13px] text-white/70 truncate">{currentTrack.artist}</p>
+                <div role="group" aria-label="Playback mode" className="apple-segmented">
+                  <button
+                    type="button"
+                    onClick={() => handleModeSwitch(false)}
+                    className={`apple-segmented-item ${!isVideoMode ? 'apple-segmented-item-active' : ''}`}
+                  >
+                    Song
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleModeSwitch(true)}
+                    className={`apple-segmented-item ${isVideoMode ? 'apple-segmented-item-active' : ''}`}
+                  >
+                    Video
+                  </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowOverflowSheet(true)}
+                  className="w-11 h-11 rounded-full apple-glass flex items-center justify-center text-[var(--apple-label-primary)] transition"
+                  aria-label="More options"
+                >
+                  <MoreVertical className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Artwork / Video Canvas */}
+              <div {...artworkSwipe} className="flex-1 min-h-0 flex items-center justify-center px-7 py-2">
+                {!isVideoMode ? (
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.div
+                      key={currentTrack.id}
+                      initial={{ x: 64, opacity: 0 }}
+                      animate={{ x: 0, opacity: 1 }}
+                      exit={{ x: -64, opacity: 0 }}
+                      transition={{ type: 'spring', damping: 28, stiffness: 280 }}
+                      className="w-full max-w-[330px] max-h-full aspect-square rounded-2xl overflow-hidden shadow-2xl bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)]"
+                    >
+                      <CoverImage
+                        src={currentTrack.cover_url}
+                        alt={currentTrack.title}
+                        className="w-full h-full object-cover pointer-events-none"
+                      />
+                    </motion.div>
+                  </AnimatePresence>
+                ) : isYouTubeVideoId(currentTrack.id) ? (
+                  <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black relative shadow-2xl border border-[var(--apple-separator)]">
+                    <VideoPlayer
+                      videoId={currentTrack.id}
+                      isPlaying={isPlaying}
+                      onPlay={() => {
+                        if (!isPlaying) togglePlay();
+                      }}
+                      onPause={() => {
+                        if (isPlaying) togglePlay();
+                      }}
+                      onEnded={nextTrack}
+                      onTimeUpdate={(t) => setProgress(t)}
+                      className="w-full h-full"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-full aspect-video rounded-2xl overflow-hidden bg-[var(--apple-bg-secondary)] relative shadow-2xl border border-[var(--apple-separator)] flex items-center justify-center">
+                    <CoverImage
+                      src={currentTrack.cover_url}
+                      alt={currentTrack.title}
+                      className="w-24 h-24 rounded-xl shadow-xl"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Left-Aligned Title + Artist */}
+              <div className="px-7 mb-3 shrink-0">
+                <h2 className="ytm-display-font text-[22px] font-bold text-[var(--apple-label-primary)] truncate leading-tight">
+                  {currentTrack.title}
+                </h2>
+                <p className="text-[15px] text-[var(--apple-label-secondary)] truncate mt-0.5">
+                  {currentTrack.artist}
+                </p>
+              </div>
+
+              {/* Action Pills */}
+              <div className="px-7 mb-4 shrink-0 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <div className="h-9 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] inline-flex items-center shrink-0 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={handleLike}
+                    aria-label="Like"
+                    aria-pressed={isLiked}
+                    className={`px-3.5 h-full inline-flex items-center gap-1.5 text-[13px] font-medium hover:bg-[var(--apple-hover)] transition ${
+                      isLiked ? 'text-[var(--apple-accent)] font-semibold' : 'text-[var(--apple-label-primary)]'
+                    }`}
+                  >
+                    <ThumbsUp className="w-4 h-4" fill={isLiked ? 'currentColor' : 'none'} />
+                    <span>{isLiked ? 'Liked' : 'Like'}</span>
+                  </button>
+                  <span className="w-px h-4 bg-[var(--apple-separator)]" aria-hidden="true" />
+                  <button
+                    type="button"
+                    onClick={handleDislike}
+                    aria-label="Dislike"
+                    aria-pressed={isDisliked}
+                    className={`px-3 h-full inline-flex items-center justify-center hover:bg-[var(--apple-hover)] transition ${
+                      isDisliked ? 'text-[var(--apple-accent)]' : 'text-[var(--apple-label-secondary)]'
+                    }`}
+                  >
+                    <ThumbsDown className="w-4 h-4" fill={isDisliked ? 'currentColor' : 'none'} />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveSheetTab('lyrics')}
+                  className="h-9 px-3.5 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] hover:bg-[var(--apple-hover)] inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--apple-label-primary)] shrink-0 transition"
+                >
+                  <Mic2 className="w-4 h-4" />
+                  <span>Lyrics</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAddToPlaylist(true)}
+                  className="h-9 px-3.5 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] hover:bg-[var(--apple-hover)] inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--apple-label-primary)] shrink-0 transition"
+                >
+                  <ListPlus className="w-4 h-4" />
+                  <span>Save</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="h-9 px-3.5 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] hover:bg-[var(--apple-hover)] inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--apple-label-primary)] shrink-0 transition"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>Share</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  disabled={downloadStatus === 'downloading'}
+                  className="h-9 px-3.5 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] hover:bg-[var(--apple-hover)] inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--apple-label-primary)] shrink-0 transition disabled:opacity-60"
+                >
+                  {downloadStatus === 'downloading' ? (
+                    <div className="w-4 h-4 border-2 border-[var(--apple-accent)]/40 border-t-[var(--apple-accent)] rounded-full animate-spin" />
+                  ) : downloadStatus === 'done' ? (
+                    <Check className="w-4 h-4 text-[var(--apple-green)]" />
+                  ) : (
+                    <Download className="w-4 h-4" />
+                  )}
+                  <span>
+                    {downloadStatus === 'downloading'
+                      ? 'Saving…'
+                      : downloadStatus === 'done'
+                        ? 'Saved'
+                        : 'Download'}
+                  </span>
+                </button>
+              </div>
+
+              {/* Scrubber + Timestamps */}
+              <div className="px-7 mb-4 shrink-0">
+                <input
+                  type="range"
+                  min={0}
+                  max={maxDuration}
+                  step={0.1}
+                  value={Math.min(maxDuration, displayedProgress)}
+                  onPointerDown={() => setScrubValue(progress)}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    setScrubValue(val);
+                  }}
+                  onPointerUp={(e) => {
+                    const val = parseFloat((e.target as HTMLInputElement).value);
+                    seekTo(val);
+                    setScrubValue(null);
+                  }}
+                  onKeyUp={(e) => {
+                    const val = parseFloat((e.target as HTMLInputElement).value);
+                    seekTo(val);
+                    setScrubValue(null);
+                  }}
+                  aria-label="Seek track"
+                  aria-valuetext={`${formatTime(displayedProgress)} of ${formatTime(duration)}`}
+                  className="ytm-range w-full h-6"
+                  style={
+                    {
+                      '--slider-track-size': '3px',
+                      '--slider-thumb-size': '14px',
+                      '--slider-progress': `${progressPct}%`,
+                    } as React.CSSProperties
+                  }
+                />
+                <div className="flex justify-between text-[12px] text-[var(--apple-label-secondary)] tabular-nums -mt-1">
+                  <span>{formatTime(displayedProgress)}</span>
+                  <span>{formatTime(duration)}</span>
+                </div>
+              </div>
+
+              {/* Transport Controls */}
+              <div className="px-7 mb-5 shrink-0 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={toggleShuffle}
+                  aria-label="Shuffle"
+                  aria-pressed={shuffle}
+                  className={`w-11 h-11 rounded-full flex items-center justify-center transition ${
+                    shuffle ? 'text-[var(--apple-accent)]' : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-primary)]'
+                  }`}
+                >
+                  <Shuffle className="w-5 h-5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={prevTrack}
+                  aria-label="Previous track"
+                  className="w-12 h-12 rounded-full flex items-center justify-center text-[var(--apple-label-primary)] active:scale-95 transition"
+                >
+                  <SkipBack className="w-8 h-8 fill-current" />
+                </button>
+
                 <button
                   type="button"
                   onClick={togglePlay}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
-                  className="w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center text-white"
+                  className="w-[72px] h-[72px] rounded-full bg-[var(--apple-accent-btn-bg)] text-[var(--apple-accent-btn-text)] flex items-center justify-center active:scale-95 transition shadow-xl"
                 >
-                  {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+                  {isBuffering ? (
+                    <div className="w-7 h-7 border-[3px] border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : isPlaying ? (
+                    <Pause className="w-9 h-9 fill-current" />
+                  ) : (
+                    <Play className="w-9 h-9 fill-current ml-1" />
+                  )}
                 </button>
+
                 <button
                   type="button"
-                  onClick={() => setActiveSheetTab(null)}
-                  aria-label="Close sheet"
-                  className="w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center text-white"
+                  onClick={nextTrack}
+                  aria-label="Next track"
+                  className="w-12 h-12 rounded-full flex items-center justify-center text-[var(--apple-label-primary)] active:scale-95 transition"
                 >
-                  <ChevronDown className="w-6 h-6" />
+                  <SkipForward className="w-8 h-8 fill-current" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleRepeat}
+                  aria-label={`Repeat: ${repeatMode}`}
+                  className={`w-11 h-11 rounded-full flex items-center justify-center transition ${
+                    repeatMode !== 'none' ? 'text-[var(--apple-accent)]' : 'text-[var(--apple-label-tertiary)] hover:text-[var(--apple-label-primary)]'
+                  }`}
+                >
+                  {repeatMode === 'one' ? (
+                    <Repeat1 className="w-5 h-5" />
+                  ) : (
+                    <Repeat className="w-5 h-5" />
+                  )}
                 </button>
               </div>
 
-              {/* Tab Switcher */}
-              <div className="grid grid-cols-3 border-b border-white/10 bg-[#030303] shrink-0" role="tablist">
-                {([
-                  { id: 'upnext', label: 'UP NEXT' },
-                  { id: 'lyrics', label: 'LYRICS' },
-                  { id: 'related', label: 'RELATED' },
-                ] as const).map(tab => {
-                  const active = activeSheetTab === tab.id;
-                  return (
+              {/* Docked UP NEXT | LYRICS | RELATED Strip */}
+              <div className="mt-auto shrink-0 apple-glass-dense rounded-t-2xl border-b-0 pb-[env(safe-area-inset-bottom)]">
+                <div className="grid grid-cols-3 h-12">
+                  {([
+                    { id: 'upnext', label: 'Up Next' },
+                    { id: 'lyrics', label: 'Lyrics' },
+                    { id: 'related', label: 'Related' },
+                  ] as const).map(tab => (
                     <button
                       key={tab.id}
                       type="button"
-                      role="tab"
-                      aria-selected={active}
                       onClick={() => setActiveSheetTab(tab.id)}
-                      className={`relative h-12 text-[13px] font-medium uppercase tracking-[0.04em] transition-colors ${
-                        active ? 'text-white' : 'text-white/60 hover:text-white'
-                      }`}
+                      className="text-[12px] font-semibold uppercase tracking-wider text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] transition"
                     >
                       {tab.label}
-                      {active && <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-white" />}
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
+            </div>
 
-              {/* Sheet Body */}
-              <div className="flex-1 min-h-0 overflow-hidden bg-[#030303] pb-[env(safe-area-inset-bottom)]">
-                {activeSheetTab === 'upnext' && (
-                  <div className="h-full overflow-y-auto ytm-scroller px-4 py-3 space-y-0.5">
-                    {queueTracks.map((track, idx) => {
-                      const isCurrent = track.id === currentTrack.id;
-                      return (
-                        <button
-                          key={`${track.id}-${idx}`}
-                          type="button"
-                          onClick={() => playTrack(track, queueTracks)}
-                          className={`w-full h-14 px-2 rounded-[8px] flex items-center gap-3 text-left transition-colors ${
-                            isCurrent ? 'bg-white/10' : 'hover:bg-white/[0.06]'
-                          }`}
-                        >
-                          <div className="relative w-11 h-11 rounded-[4px] overflow-hidden flex-shrink-0 bg-[#181818]">
-                            <CoverImage
-                              src={track.cover_url}
-                              alt={track.title}
-                              className="w-full h-full object-cover"
-                            />
-                            {isCurrent && (
-                              <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
-                                <Volume2 className="w-4 h-4 text-white" />
+            {/* Expanded Bottom Sheet Overlay (UP NEXT / LYRICS / RELATED) */}
+            <AnimatePresence>
+              {activeSheetTab && (
+                <motion.div
+                  key="apple-mobile-sheet"
+                  initial={{ y: '100%' }}
+                  animate={{ y: 0 }}
+                  exit={{ y: '100%' }}
+                  transition={{ type: 'spring', damping: 32, stiffness: 320 }}
+                  className="fixed inset-0 z-[75] bg-[var(--apple-bg-primary)] flex flex-col pt-[max(8px,env(safe-area-inset-top))]"
+                >
+                  <div className="h-16 px-4 flex items-center gap-3 apple-glass-dense rounded-b-2xl shrink-0">
+                    <CoverImage
+                      src={currentTrack.cover_url}
+                      alt={currentTrack.title}
+                      className="w-11 h-11 rounded-lg flex-shrink-0 object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-semibold text-[var(--apple-label-primary)] truncate">{currentTrack.title}</p>
+                      <p className="text-[12px] text-[var(--apple-label-secondary)] truncate">{currentTrack.artist}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={togglePlay}
+                      aria-label={isPlaying ? 'Pause' : 'Play'}
+                      className="w-10 h-10 rounded-full hover:bg-[var(--apple-hover)] flex items-center justify-center text-[var(--apple-label-primary)]"
+                    >
+                      {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSheetTab(null)}
+                      aria-label="Close sheet"
+                      className="w-10 h-10 rounded-full hover:bg-[var(--apple-hover)] flex items-center justify-center text-[var(--apple-label-primary)]"
+                    >
+                      <ChevronDown className="w-6 h-6" />
+                    </button>
+                  </div>
+
+                  <div className="px-4 py-2.5 shrink-0">
+                    <div className="apple-segmented grid grid-cols-3 w-full" role="tablist">
+                      {([
+                        { id: 'upnext', label: 'Up Next' },
+                        { id: 'lyrics', label: 'Lyrics' },
+                        { id: 'related', label: 'Related' },
+                      ] as const).map(tab => {
+                        const active = activeSheetTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setActiveSheetTab(tab.id)}
+                            className={`apple-segmented-item text-center ${
+                              active ? 'apple-segmented-item-active' : ''
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex-1 min-h-0 overflow-hidden pb-[env(safe-area-inset-bottom)]">
+                    {activeSheetTab === 'upnext' && (
+                      <div className="h-full overflow-y-auto ytm-scroller px-4 py-2 space-y-1">
+                        {queueTracks.map((track, idx) => {
+                          const isCurrent = track.id === currentTrack.id;
+                          return (
+                            <button
+                              key={`${track.id}-${idx}`}
+                              type="button"
+                              onClick={() => playTrack(track, queueTracks)}
+                              className={`w-full min-h-[56px] px-2.5 rounded-xl flex items-center gap-3 text-left transition-colors ${
+                                isCurrent ? 'bg-[var(--apple-accent-soft)]' : 'hover:bg-[var(--apple-hover)]'
+                              }`}
+                            >
+                              <div className="relative w-11 h-11 rounded-lg overflow-hidden flex-shrink-0 bg-[var(--apple-bg-tertiary)]">
+                                <CoverImage
+                                  src={track.cover_url}
+                                  alt={track.title}
+                                  className="w-full h-full object-cover"
+                                />
+                                {isCurrent && (
+                                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                    <Volume2 className="w-4 h-4 text-white" />
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[14px] font-medium text-white truncate">{track.title}</p>
-                            <p className="text-[13px] text-white/70 truncate">{track.artist}</p>
-                          </div>
-                          <span className="text-[12px] text-white/60 tabular-nums">
-                            {track.duration ? formatTime(track.duration) : ''}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                              <div className="min-w-0 flex-1">
+                                <p className={`text-[14px] font-medium truncate ${isCurrent ? 'text-[var(--apple-accent)] font-semibold' : 'text-[var(--apple-label-primary)]'}`}>
+                                  {track.title}
+                                </p>
+                                <p className="text-[12px] text-[var(--apple-label-secondary)] truncate">{track.artist}</p>
+                              </div>
+                              <span className="text-[12px] text-[var(--apple-label-tertiary)] tabular-nums">
+                                {track.duration ? formatTime(track.duration) : ''}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
 
-                {activeSheetTab === 'lyrics' && (
-                  <div className="h-full overflow-hidden">
-                    <Lyrics
-                      trackTitle={currentTrack.title}
-                      artistName={currentTrack.artist || ''}
-                      currentTime={progress}
-                      isOpen
-                      onClose={() => setActiveSheetTab(null)}
-                      videoId={currentTrack.id}
-                      variant="panel"
-                    />
-                  </div>
-                )}
+                    {activeSheetTab === 'lyrics' && (
+                      <div className="h-full overflow-hidden">
+                        <Lyrics
+                          trackTitle={currentTrack.title}
+                          artistName={currentTrack.artist || ''}
+                          currentTime={progress}
+                          isOpen
+                          onClose={() => setActiveSheetTab(null)}
+                          videoId={currentTrack.id}
+                          variant="panel"
+                        />
+                      </div>
+                    )}
 
-                {activeSheetTab === 'related' && (
-                  <div className="h-full overflow-y-auto ytm-scroller px-4 py-3">
-                    <MobileRelatedTracks
-                      track={currentTrack}
-                      onPlay={(t, list) => playTrack(t, list)}
-                    />
+                    {activeSheetTab === 'related' && (
+                      <div className="h-full overflow-y-auto ytm-scroller px-4 py-2">
+                        <MobileRelatedTracks
+                          track={currentTrack}
+                          onPlay={(t, list) => playTrack(t, list)}
+                        />
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>
@@ -655,11 +651,11 @@ export default function MobileFullPlayer() {
       {currentTrack && (
         <BottomSheet isOpen={showOverflowSheet} onClose={() => setShowOverflowSheet(false)} title={currentTrack.title}>
           <div className="flex flex-col gap-1 pb-4">
-            <div className="flex items-center gap-3 px-2 py-3 border-b border-white/10 mb-1">
-              <CoverImage src={currentTrack.cover_url} alt={currentTrack.title} className="w-12 h-12 rounded-[4px] object-cover" />
+            <div className="flex items-center gap-3 px-2 py-3 border-b border-[var(--apple-separator)] mb-1">
+              <CoverImage src={currentTrack.cover_url} alt={currentTrack.title} className="w-12 h-12 rounded-lg object-cover" />
               <div className="min-w-0">
-                <p className="text-sm font-medium text-white truncate">{currentTrack.title}</p>
-                <p className="text-xs text-white/70 truncate">{currentTrack.artist}</p>
+                <p className="text-sm font-semibold text-[var(--apple-label-primary)] truncate">{currentTrack.title}</p>
+                <p className="text-xs text-[var(--apple-label-secondary)] truncate">{currentTrack.artist}</p>
               </div>
             </div>
             <button
@@ -668,9 +664,9 @@ export default function MobileFullPlayer() {
                 setShowOverflowSheet(false);
                 handleLike();
               }}
-              className="flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-white/5 transition text-sm font-medium text-white"
+              className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-[var(--apple-hover)] transition text-sm font-medium text-[var(--apple-label-primary)]"
             >
-              <ThumbsUp className="w-4 h-4 text-white/80" fill={isLiked ? 'currentColor' : 'none'} />
+              <ThumbsUp className="w-4 h-4 text-[var(--apple-label-secondary)]" fill={isLiked ? 'currentColor' : 'none'} />
               <span>{isLiked ? 'Remove from Liked Music' : 'Like'}</span>
             </button>
             <button
@@ -679,9 +675,9 @@ export default function MobileFullPlayer() {
                 setShowOverflowSheet(false);
                 setShowAddToPlaylist(true);
               }}
-              className="flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-white/5 transition text-sm font-medium text-white"
+              className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-[var(--apple-hover)] transition text-sm font-medium text-[var(--apple-label-primary)]"
             >
-              <ListPlus className="w-4 h-4 text-white/80" />
+              <ListPlus className="w-4 h-4 text-[var(--apple-label-secondary)]" />
               <span>Save to playlist</span>
             </button>
             <button
@@ -690,9 +686,9 @@ export default function MobileFullPlayer() {
                 setShowOverflowSheet(false);
                 handleShare();
               }}
-              className="flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-white/5 transition text-sm font-medium text-white"
+              className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-[var(--apple-hover)] transition text-sm font-medium text-[var(--apple-label-primary)]"
             >
-              <Share2 className="w-4 h-4 text-white/80" />
+              <Share2 className="w-4 h-4 text-[var(--apple-label-secondary)]" />
               <span>Share track</span>
             </button>
           </div>
@@ -739,7 +735,7 @@ function MobileRelatedTracks({
     return (
       <div className="space-y-2 animate-pulse">
         {[1, 2, 3, 4, 5].map(i => (
-          <div key={i} className="h-14 bg-white/5 rounded-[8px]" />
+          <div key={i} className="h-14 bg-[var(--apple-bg-tertiary)] rounded-xl" />
         ))}
       </div>
     );
@@ -748,29 +744,29 @@ function MobileRelatedTracks({
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-2 pb-2">
-        <Sparkles className="w-4 h-4 text-white/70" />
-        <h3 className="text-[15px] font-semibold text-white">You might also like</h3>
+        <Sparkles className="w-4 h-4 text-[var(--apple-accent)]" />
+        <h3 className="text-[15px] font-semibold text-[var(--apple-label-primary)]">You might also like</h3>
       </div>
       {tracks.length === 0 ? (
-        <p className="text-[13px] text-white/50 text-center py-8">No related tracks found</p>
+        <p className="text-[13px] text-[var(--apple-label-tertiary)] text-center py-8">No related tracks found</p>
       ) : (
         tracks.map((item, idx) => (
           <button
             key={`${item.id}-${idx}`}
             type="button"
             onClick={() => onPlay(item, tracks)}
-            className="w-full h-14 px-2 rounded-[8px] flex items-center gap-3 text-left hover:bg-white/[0.06] transition"
+            className="w-full min-h-[56px] px-2.5 rounded-xl flex items-center gap-3 text-left hover:bg-[var(--apple-hover)] transition"
           >
             <CoverImage
               src={item.cover_url}
               alt={item.title}
-              className="w-11 h-11 rounded-[4px] object-cover flex-shrink-0"
+              className="w-11 h-11 rounded-lg object-cover flex-shrink-0"
             />
             <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-medium text-white truncate">{item.title}</p>
-              <p className="text-[13px] text-white/70 truncate">{item.artist}</p>
+              <p className="text-[14px] font-medium text-[var(--apple-label-primary)] truncate">{item.title}</p>
+              <p className="text-[12px] text-[var(--apple-label-secondary)] truncate">{item.artist}</p>
             </div>
-            <span className="text-[12px] text-white/60 tabular-nums">
+            <span className="text-[12px] text-[var(--apple-label-tertiary)] tabular-nums">
               {item.duration ? formatTime(item.duration) : ''}
             </span>
           </button>

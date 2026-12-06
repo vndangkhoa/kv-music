@@ -13,6 +13,16 @@ export interface AppChangelogEntry {
 
 export const APP_CHANGELOG: AppChangelogEntry[] = [
     {
+        version: '1.0.0-38',
+        date: '2026-12-06',
+        highlights: [
+            'Redesigned self-hosted Web App & PWA with Apple Human Interface Guidelines and Liquid Glass floating chrome',
+            'Automatic system Light & Dark appearances with Flame Vermilion accents and accessible contrast',
+            'Adaptive layouts engineered for Mobile, Foldable (outer & unfolded dual-pane), Tablet, and Desktop',
+            'Floating capsule tab bar, slide-over navigation drawer, Two-Pane Now Playing overlay, and updated PWA theme/shortcuts',
+        ],
+    },
+    {
         version: '1.0.0-31',
         date: '2026-11-24',
         highlights: [

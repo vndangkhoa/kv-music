@@ -7,13 +7,36 @@ export default {
     theme: {
         extend: {
             screens: {
-                'fold': '660px',
-                // Default breakpoints:
-                // 'sm': '640px',
-                // 'md': '768px',
-                // 'lg': '1024px',
-                // 'xl': '1280px',
-                // '2xl': '1536px',
+                'fold': '600px',
+                'tablet': '900px',
+                'desktop': '1200px',
+            },
+            fontFamily: {
+                sans: [
+                    '-apple-system',
+                    'BlinkMacSystemFont',
+                    '"SF Pro Text"',
+                    '"SF Pro Display"',
+                    '"Segoe UI"',
+                    'system-ui',
+                    'sans-serif',
+                ],
+                display: [
+                    '-apple-system',
+                    'BlinkMacSystemFont',
+                    '"SF Pro Display"',
+                    '"SF Pro Text"',
+                    'system-ui',
+                    'sans-serif',
+                ],
+                mono: [
+                    'ui-monospace',
+                    '"SF Mono"',
+                    'SFMono-Regular',
+                    'Menlo',
+                    'Monaco',
+                    'monospace',
+                ],
             },
         },
     },

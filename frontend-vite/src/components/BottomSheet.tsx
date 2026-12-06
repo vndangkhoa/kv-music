@@ -66,14 +66,19 @@ export default function BottomSheet({ isOpen, onClose, title, children }: Bottom
       >
         {/* iOS drag handle */}
         <div className="flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing">
-          <div className="w-9 h-1.5 rounded-full bg-white/25" />
+          <div className="w-9 h-1 rounded-full bg-[var(--apple-separator-strong)]" />
         </div>
 
         {/* Header */}
         {title && (
-          <div className="flex items-center justify-between px-5 pb-3 border-b border-white/10">
-            <h3 className="text-sm font-extrabold text-white tracking-wide">{title}</h3>
-            <button onClick={onClose} className="sc-icon-btn w-8 h-8 text-neutral-300 hover:text-white transition">
+          <div className="flex items-center justify-between px-5 pb-3 border-b border-[var(--apple-separator)]">
+            <h3 className="text-[15px] font-semibold text-[var(--apple-label-primary)] truncate pr-3">{title}</h3>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="sc-icon-btn w-9 h-9 text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] transition"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>

@@ -20,30 +20,30 @@ interface FeedMix {
 }
 
 const MOOD_GENRE_TILES: { label: string; query: string; color: string }[] = [
-    { label: 'Chill', query: 'Chill lofi music', color: '#A4C5FF' },
-    { label: 'Commute', query: 'Commute pop hits', color: '#FFC200' },
-    { label: 'Energize', query: 'Energize workout upbeat', color: '#FFE780' },
-    { label: 'Feel good', query: 'Feel good happy hits', color: '#A4FFA4' },
-    { label: 'Focus', query: 'Focus instrumental study', color: '#CCCCCC' },
-    { label: 'Gaming', query: 'Gaming electronic bass', color: '#606060' },
-    { label: 'Party', query: 'Party dance club hits', color: '#B47BFF' },
-    { label: 'Romance', query: 'Romantic love songs', color: '#CC0000' },
-    { label: 'Sad', query: 'Sad acoustic ballads', color: '#8C8C8C' },
-    { label: 'Sleep', query: 'Sleep ambient piano', color: '#7B3EDB' },
-    { label: 'Workout', query: 'Workout gym motivation', color: '#FF8D40' },
-    { label: 'Hip-hop', query: 'Hip hop rap hits', color: '#E24B00' },
-    { label: 'Pop', query: 'Pop top hits', color: '#FF78FF' },
-    { label: 'R&B & soul', query: 'R&B soul chill', color: '#7B3EDB' },
-    { label: 'Rock', query: 'Rock alternative hits', color: '#CC0000' },
-    { label: 'Dance & electronic', query: 'Dance EDM electronic', color: '#0092BF' },
-    { label: 'Indie & alternative', query: 'Indie alternative chill', color: '#CCCCCC' },
-    { label: 'K-Pop', query: 'K-Pop top hits', color: '#B47BFF' },
-    { label: 'J-Pop', query: 'J-Pop hits', color: '#FF78FF' },
-    { label: 'Jazz', query: 'Jazz cafe instrumental', color: '#A4C5FF' },
-    { label: 'Folk & acoustic', query: 'Folk acoustic guitar', color: '#00A513' },
-    { label: 'V-Pop', query: 'V-Pop hits Vietnam', color: '#FF4E45' },
-    { label: 'Vietnamese Indie', query: 'Indie Vietnam', color: '#2BA640' },
-    { label: 'Classical', query: 'Classical piano orchestra', color: '#A4C5FF' },
+    { label: 'Chill', query: 'Chill lofi music', color: '#3B82F6' },
+    { label: 'Commute', query: 'Commute pop hits', color: '#EAB308' },
+    { label: 'Energize', query: 'Energize workout upbeat', color: '#F59E0B' },
+    { label: 'Feel good', query: 'Feel good happy hits', color: '#22C55E' },
+    { label: 'Focus', query: 'Focus instrumental study', color: '#64748B' },
+    { label: 'Gaming', query: 'Gaming electronic bass', color: '#6366F1' },
+    { label: 'Party', query: 'Party dance club hits', color: '#A855F7' },
+    { label: 'Romance', query: 'Romantic love songs', color: '#EF4444' },
+    { label: 'Sad', query: 'Sad acoustic ballads', color: '#71717A' },
+    { label: 'Sleep', query: 'Sleep ambient piano', color: '#7C3AED' },
+    { label: 'Workout', query: 'Workout gym motivation', color: '#F97316' },
+    { label: 'Hip-hop', query: 'Hip hop rap hits', color: '#EA580C' },
+    { label: 'Pop', query: 'Pop top hits', color: '#EC4899' },
+    { label: 'R&B & soul', query: 'R&B soul chill', color: '#8B5CF6' },
+    { label: 'Rock', query: 'Rock alternative hits', color: '#DC2626' },
+    { label: 'Dance & electronic', query: 'Dance EDM electronic', color: '#06B6D4' },
+    { label: 'Indie & alternative', query: 'Indie alternative chill', color: '#14B8A6' },
+    { label: 'K-Pop', query: 'K-Pop top hits', color: '#A855F7' },
+    { label: 'J-Pop', query: 'J-Pop hits', color: '#EC4899' },
+    { label: 'Jazz', query: 'Jazz cafe instrumental', color: '#2563EB' },
+    { label: 'Folk & acoustic', query: 'Folk acoustic guitar', color: '#16A34A' },
+    { label: 'V-Pop', query: 'V-Pop hits Vietnam', color: '#D93E00' },
+    { label: 'Vietnamese Indie', query: 'Indie Vietnam', color: '#15803D' },
+    { label: 'Classical', query: 'Classical piano orchestra', color: '#0284C7' },
 ];
 
 export default function Feed() {
@@ -52,7 +52,7 @@ export default function Feed() {
     const playTrack = usePlayerStore(s => s.playTrack);
 
     const [suggestions, setSuggestions] = useState<Track[]>([]);
-    const [suggestionReason, setSuggestionReason] = useState<string>('Trending & picked for you');
+    const [suggestionReason, setSuggestionReason] = useState<string>('Trending & Picked For You');
     const [mixes, setMixes] = useState<FeedMix[]>([]);
     const [newReleases, setNewReleases] = useState<Track[]>([]);
     const [activeMood, setActiveMood] = useState<string | null>(null);
@@ -182,7 +182,6 @@ export default function Feed() {
         document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
-    // Build 4-row carousel columns for Trending / Picked for you
     const trendingColumns = useMemo(() => {
         const cols: Track[][] = [];
         const slice = suggestions.slice(0, 16);
@@ -196,58 +195,61 @@ export default function Feed() {
         <div
             ref={containerRef}
             {...pullProps}
-            className="min-h-full bg-transparent text-white"
+            className="min-h-full bg-transparent text-[var(--apple-label-primary)]"
         >
             {indicator}
 
-            <div className="max-w-[1478px] mx-auto px-4 md:px-10 py-6 space-y-10">
-                {/* 1. Top 3 YTM Navigation Button Renderers */}
-                <section aria-label="Explore categories">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <button
-                            type="button"
-                            onClick={() => scrollToSection('new-releases')}
-                            className="h-14 bg-[#212121] hover:bg-[#2a2a2a] rounded-[6px] px-4 flex items-center gap-3 text-base font-bold text-white border border-white/[0.06] transition text-left"
-                        >
-                            <Disc className="w-6 h-6 text-white/90 flex-shrink-0" />
-                            <span>New releases</span>
-                        </button>
+            <div className="max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 py-5 space-y-9">
+                <header className="space-y-4">
+                    <h1 className="apple-large-title">Explore</h1>
 
-                        <Link
-                            to="/charts"
-                            className="h-14 bg-[#212121] hover:bg-[#2a2a2a] rounded-[6px] px-4 flex items-center gap-3 text-base font-bold text-white border border-white/[0.06] transition"
-                        >
-                            <TrendingUp className="w-6 h-6 text-white/90 flex-shrink-0" />
-                            <span>Charts</span>
-                        </Link>
+                    <section aria-label="Explore categories">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <button
+                                type="button"
+                                onClick={() => scrollToSection('new-releases')}
+                                className="apple-card h-14 hover:bg-[var(--apple-hover)] px-4 flex items-center gap-3 text-[15px] font-semibold text-[var(--apple-label-primary)] transition text-left"
+                            >
+                                <Disc className="w-5 h-5 text-[var(--apple-accent)] flex-shrink-0" />
+                                <span>New Releases</span>
+                            </button>
 
-                        <button
-                            type="button"
-                            onClick={() => scrollToSection('moods-genres')}
-                            className="h-14 bg-[#212121] hover:bg-[#2a2a2a] rounded-[6px] px-4 flex items-center gap-3 text-base font-bold text-white border border-white/[0.06] transition text-left"
-                        >
-                            <Smile className="w-6 h-6 text-white/90 flex-shrink-0" />
-                            <span>Moods & genres</span>
-                        </button>
-                    </div>
-                </section>
+                            <Link
+                                to="/charts"
+                                className="apple-card h-14 hover:bg-[var(--apple-hover)] px-4 flex items-center gap-3 text-[15px] font-semibold text-[var(--apple-label-primary)] transition"
+                            >
+                                <TrendingUp className="w-5 h-5 text-[var(--apple-accent)] flex-shrink-0" />
+                                <span>Charts</span>
+                            </Link>
 
-                {/* 2. New Albums & Singles Carousel */}
+                            <button
+                                type="button"
+                                onClick={() => scrollToSection('moods-genres')}
+                                className="apple-card h-14 hover:bg-[var(--apple-hover)] px-4 flex items-center gap-3 text-[15px] font-semibold text-[var(--apple-label-primary)] transition text-left"
+                            >
+                                <Smile className="w-5 h-5 text-[var(--apple-accent)] flex-shrink-0" />
+                                <span>Moods &amp; Genres</span>
+                            </button>
+                        </div>
+                    </section>
+                </header>
+
+                {/* New Albums & Singles */}
                 <YtmCarousel
                     id="new-releases"
-                    title="New albums & singles"
+                    title="New Albums & Singles"
                     itemCount={newReleases.length > 0 ? newReleases.length : mixes.length}
                     actionPill={
                         newReleases.length > 0
-                            ? { label: 'Play all', onClick: () => playTrack(newReleases[0], newReleases) }
+                            ? { label: 'Play All', onClick: () => playTrack(newReleases[0], newReleases) }
                             : undefined
                     }
-                    trackClassName="gap-4 md:gap-6"
+                    trackClassName="gap-4 fold:gap-5"
                 >
                     {releasesLoading && newReleases.length === 0 && mixes.length === 0 ? (
                         [1, 2, 3, 4, 5, 6].map(i => (
-                            <div key={i} className="w-[164px] sm:w-[176px] md:w-[192px] flex-shrink-0 space-y-2.5">
-                                <Skeleton className="w-full aspect-square rounded-[6px]" />
+                            <div key={i} className="w-[156px] fold:w-[172px] flex-shrink-0 space-y-2">
+                                <Skeleton className="w-full aspect-square rounded-2xl" />
                                 <Skeleton className="h-4 w-4/5" />
                                 <Skeleton className="h-3.5 w-3/5" />
                             </div>
@@ -259,11 +261,11 @@ export default function Feed() {
                                 role="group"
                                 aria-roledescription="slide"
                                 aria-label={`${idx + 1} of ${newReleases.length}`}
-                                className="w-[164px] sm:w-[176px] md:w-[192px] flex-shrink-0 snap-start"
+                                className="w-[156px] fold:w-[172px] tablet:w-[184px] desktop:w-[196px] flex-shrink-0 snap-start"
                             >
                                 <YtmMediaCard
                                     title={track.title}
-                                    subtitle={`Single • ${track.artist || 'YouTube Music'}`}
+                                    subtitle={`Single • ${track.artist || 'KV Music'}`}
                                     imageUrl={track.cover_url}
                                     to={`/track/${encodeURIComponent(track.id)}`}
                                     onPlay={() => playTrack(track, newReleases)}
@@ -278,7 +280,7 @@ export default function Feed() {
                                 role="group"
                                 aria-roledescription="slide"
                                 aria-label={`${idx + 1} of ${mixes.length}`}
-                                className="w-[164px] sm:w-[176px] md:w-[192px] flex-shrink-0 snap-start"
+                                className="w-[156px] fold:w-[172px] tablet:w-[184px] desktop:w-[196px] flex-shrink-0 snap-start"
                             >
                                 <YtmMediaCard
                                     title={mix.title}
@@ -293,25 +295,18 @@ export default function Feed() {
                     )}
                 </YtmCarousel>
 
-                {/* 3. Moods & Genres Colored-Stripe Grid */}
+                {/* Moods & Genres Grid */}
                 <section id="moods-genres" className="space-y-4">
                     <div className="flex items-end justify-between gap-4">
-                        <div>
-                            <h2
-                                className="text-[22px] sm:text-[24px] md:text-[28px] font-bold tracking-tight text-white leading-[1.2]"
-                                style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                            >
-                                Moods & genres
-                            </h2>
-                        </div>
+                        <h2 className="apple-section-title">Moods &amp; Genres</h2>
                         {activeMood && (
-                            <span className="text-xs font-medium text-white/70 bg-white/10 px-3 py-1 rounded-full">
+                            <span className="text-xs font-semibold text-[var(--apple-accent)] bg-[var(--apple-accent-soft)] px-3 py-1 rounded-full">
                                 Playing: {activeMood}
                             </span>
                         )}
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                    <div className="grid grid-cols-2 fold:grid-cols-4 desktop:grid-cols-6 gap-3">
                         {MOOD_GENRE_TILES.map((tile) => {
                             const isSelected = activeMood === tile.label;
                             return (
@@ -320,8 +315,8 @@ export default function Feed() {
                                     type="button"
                                     onClick={() => handleMoodClick(tile)}
                                     style={{ borderLeftColor: tile.color }}
-                                    className={`h-12 bg-[#212121] hover:bg-[#2a2a2a] rounded-[6px] px-4 border-l-[6px] flex items-center text-sm font-medium text-white transition text-left truncate ${
-                                        isSelected ? 'ring-1 ring-white/40 bg-[#2a2a2a]' : ''
+                                    className={`apple-card h-12 hover:bg-[var(--apple-hover)] px-3.5 border-l-[5px] flex items-center text-[13px] font-semibold text-[var(--apple-label-primary)] transition text-left truncate ${
+                                        isSelected ? 'ring-2 ring-[var(--apple-accent)]' : ''
                                     }`}
                                 >
                                     <span className="truncate">{tile.label}</span>
@@ -331,14 +326,14 @@ export default function Feed() {
                     </div>
                 </section>
 
-                {/* 4. Trending / Picked for you 4-Row Carousel */}
+                {/* Trending & Picked For You Carousel */}
                 {trendingColumns.length > 0 && (
                     <YtmCarousel
                         eyebrow={suggestionReason}
-                        title="Trending & picked for you"
+                        title="Trending & Picked For You"
                         itemCount={trendingColumns.length}
                         actionPill={{ label: 'Charts', to: '/charts' }}
-                        trackClassName="gap-6"
+                        trackClassName="gap-4"
                     >
                         {trendingColumns.map((col, colIdx) => (
                             <div
@@ -346,7 +341,7 @@ export default function Feed() {
                                 role="group"
                                 aria-roledescription="slide"
                                 aria-label={`${colIdx + 1} of ${trendingColumns.length}`}
-                                className="min-w-[300px] sm:min-w-[360px] lg:w-[calc((100%-48px)/3)] flex-shrink-0 snap-start flex flex-col"
+                                className="w-[88vw] max-w-[360px] flex-shrink-0 snap-start apple-group-card p-1.5 flex flex-col"
                             >
                                 {col.map((track, rowIdx) => (
                                     <TrackRow
@@ -357,6 +352,7 @@ export default function Feed() {
                                         queue={suggestions}
                                         compact
                                         disableSwipe
+                                        className={rowIdx < col.length - 1 ? 'border-b border-[var(--apple-separator)]' : ''}
                                     />
                                 ))}
                             </div>
@@ -364,34 +360,29 @@ export default function Feed() {
                     </YtmCarousel>
                 )}
 
-                {/* 5. Progressive Stream List (using usePagedList) */}
+                {/* Progressive Stream List */}
                 <section className="space-y-4">
                     <div className="flex items-center justify-between gap-4">
-                        <h2
-                            className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                            style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                        >
-                            Picked for you
-                        </h2>
+                        <h2 className="apple-section-title">Picked For You</h2>
                         {suggestions.length > 0 && (
                             <button
                                 type="button"
                                 onClick={() => playTrack(suggestions[0], suggestions)}
-                                className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition"
+                                className="h-9 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-[13px] font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                             >
-                                Play all
+                                Play All
                             </button>
                         )}
                     </div>
 
                     {loading && suggestions.length === 0 ? (
-                        <div className="space-y-2">
+                        <div className="apple-group-card p-3 space-y-2">
                             {[1, 2, 3, 4, 5].map(i => (
-                                <Skeleton key={i} className="h-14 w-full rounded-[6px]" />
+                                <Skeleton key={i} className="h-14 w-full rounded-xl" />
                             ))}
                         </div>
                     ) : (
-                        <div className="space-y-0.5">
+                        <div className="apple-group-card p-1.5 overflow-hidden">
                             {visibleSuggestions.map((track, i) => (
                                 <TrackRow
                                     key={`feed-list-${track.id}-${i}`}
@@ -401,25 +392,25 @@ export default function Feed() {
                                 />
                             ))}
                             {hasMore && (
-                                <>
+                                <div className="px-3 pb-3">
                                     <div ref={sentinelRef} className="pt-2" aria-hidden>
-                                        <Skeleton className="h-14 w-full rounded-[6px]" />
+                                        <Skeleton className="h-14 w-full rounded-xl" />
                                     </div>
-                                    <p className="text-center text-xs text-white/50 pt-1">
+                                    <p className="text-center text-xs text-[var(--apple-label-tertiary)] pt-2">
                                         Showing {visibleSuggestions.length} of {totalSuggestions}
                                     </p>
-                                </>
+                                </div>
                             )}
                         </div>
                     )}
                 </section>
 
-                {/* 6. Featured Feed Mixes (if /api/feed returned items) */}
+                {/* Featured Mixes */}
                 {mixes.length > 0 && (
                     <YtmCarousel
-                        title="Featured mixes"
+                        title="Featured Mixes"
                         itemCount={mixes.length}
-                        trackClassName="gap-4 md:gap-6"
+                        trackClassName="gap-4 fold:gap-5"
                     >
                         {mixes.map((mix, idx) => (
                             <div
@@ -427,7 +418,7 @@ export default function Feed() {
                                 role="group"
                                 aria-roledescription="slide"
                                 aria-label={`${idx + 1} of ${mixes.length}`}
-                                className="w-[164px] sm:w-[176px] md:w-[192px] flex-shrink-0 snap-start"
+                                className="w-[156px] fold:w-[172px] tablet:w-[184px] desktop:w-[196px] flex-shrink-0 snap-start"
                             >
                                 <YtmMediaCard
                                     title={mix.title}

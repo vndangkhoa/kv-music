@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Play } from 'lucide-react';
 import { usePlayerStore } from '../stores/playerStore';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { libraryService } from '../services/library';
@@ -7,6 +8,7 @@ import { Track, StaticPlaylist } from '../types';
 import TrackRow, { YtmCarousel, YtmMediaCard } from '../components/TrackRow';
 import Skeleton from '../components/Skeleton';
 import { safeStorage } from '../utils/safeStorage';
+import { useAdaptiveLayout } from '../hooks/useAdaptiveLayout';
 
 const MOOD_CHIPS = [
   { label: 'All', query: '' },
@@ -40,6 +42,7 @@ interface ArtistChartItem {
 }
 
 export default function Discovery() {
+  const layout = useAdaptiveLayout();
   const [browseData, setBrowseData] = useState<Record<string, StaticPlaylist[]>>({});
   const [loading, setLoading] = useState(true);
 
@@ -189,13 +192,18 @@ export default function Discovery() {
     }
   };
 
-  // Chunk Quick picks into columns of 4 tracks for 3-col x 4-row YTM horizontal snap grid
   const quickPickColumns = useMemo(() => {
     const cols: Track[][] = [];
     for (let i = 0; i < quickPicks.length; i += 4) {
       cols.push(quickPicks.slice(i, i + 4));
     }
     return cols;
+  }, [quickPicks]);
+
+  const groupedQuickPickHalves = useMemo(() => {
+    const visible = quickPicks.slice(0, 10);
+    const mid = Math.ceil(visible.length / 2);
+    return [visible.slice(0, mid), visible.slice(mid)];
   }, [quickPicks]);
 
   const browseCategories = useMemo(() => {
@@ -216,69 +224,122 @@ export default function Discovery() {
     <div
       ref={containerRef}
       {...pullProps}
-      className="min-h-full bg-transparent text-white"
+      className="min-h-full bg-transparent text-[var(--apple-label-primary)]"
     >
       {indicator}
 
-      <div className="max-w-[1478px] mx-auto px-4 md:px-10 py-6 space-y-10">
-        {/* 1. Mood Filter Chip Bar */}
-        <div
-          role="tablist"
-          aria-label="Mood and activity filters"
-          className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1"
-        >
-          {MOOD_CHIPS.map((chip) => {
-            const isActive = selectedMood === chip.label;
-            return (
+      <div className="max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 py-5 space-y-9">
+        {/* 1. Large Title + Mood Filter Pills */}
+        <header className="space-y-4">
+          <div className="flex items-end justify-between gap-4">
+            <h1 className="apple-large-title">Listen Now</h1>
+            {quickPicks.length > 0 && (
               <button
-                key={chip.label}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleMoodSelect(chip.label, chip.query)}
-                className={`h-8 px-3 rounded-[8px] text-sm font-medium whitespace-nowrap transition flex-shrink-0 ${
-                  isActive
-                    ? 'bg-white text-[#030303]'
-                    : 'bg-white/10 text-white hover:bg-white/[0.16] border border-white/10'
-                }`}
+                onClick={() => playTrack(quickPicks[0], quickPicks)}
+                className="apple-btn-primary text-[13px] h-9 px-4"
               >
-                {chip.label}
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Play Radio</span>
               </button>
-            );
-          })}
-        </div>
+            )}
+          </div>
 
-        {/* 2. Shelf 1: Quick Picks (3-col x 4-row horizontal snap carousel) */}
+          <div
+            role="tablist"
+            aria-label="Mood and activity filters"
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
+          >
+            {MOOD_CHIPS.map((chip) => {
+              const isActive = selectedMood === chip.label;
+              return (
+                <button
+                  key={chip.label}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleMoodSelect(chip.label, chip.query)}
+                  className={`h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap transition flex-shrink-0 ${
+                    isActive
+                      ? 'bg-[var(--apple-accent-btn-bg)] text-[var(--apple-accent-btn-text)] shadow-sm'
+                      : 'bg-[var(--apple-bg-secondary)] text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] border border-[var(--apple-separator)]'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
+        </header>
+
+        {/* 2. Quick Picks — Snapping 4-Row Cards on Compact, Unified 2-Column Grouped Table on >= 740px */}
         {quickPicksLoading && quickPicks.length === 0 ? (
           <section className="space-y-4">
-            <div className="space-y-2">
-              <Skeleton className="h-3.5 w-44" />
-              <Skeleton className="h-8 w-52" />
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[1, 2, 3].map(col => (
-                <div key={col} className={`space-y-2 ${col > 1 ? 'hidden md:block' : ''}`}>
+            <Skeleton className="h-7 w-44" />
+            <div className="grid grid-cols-1 fold:grid-cols-2 gap-4">
+              {[1, 2].map(col => (
+                <div key={col} className="apple-group-card p-3 space-y-2">
                   {[1, 2, 3, 4].map(row => (
-                    <Skeleton key={row} className="h-14 w-full rounded-[6px]" />
+                    <Skeleton key={row} className="h-14 w-full rounded-xl" />
                   ))}
                 </div>
               ))}
             </div>
           </section>
+        ) : layout.useGroupedTwoColumn ? (
+          quickPicks.length > 0 && (
+            <section className="space-y-4">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-[var(--apple-label-tertiary)] font-semibold mb-0.5">
+                    {selectedMood === 'All' ? 'Start Radio From a Song' : `${selectedMood} Radio`}
+                  </p>
+                  <h2 className="apple-section-title">
+                    {selectedMood === 'All' ? 'Quick Picks' : `${selectedMood} Picks`}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => playTrack(quickPicks[0], quickPicks)}
+                  className="h-9 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-[13px] font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
+                >
+                  Play All
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 fold-hinge-aware">
+                {groupedQuickPickHalves.map((half, halfIdx) => (
+                  <div key={`qp-half-${halfIdx}`} className="apple-group-card p-1.5 overflow-hidden">
+                    {half.map((track, rowIdx) => (
+                      <TrackRow
+                        key={`${track.id}-${halfIdx}-${rowIdx}`}
+                        track={track}
+                        queue={quickPicks}
+                        showStats={false}
+                        compact
+                        disableSwipe
+                        className={rowIdx < half.length - 1 ? 'border-b border-[var(--apple-separator)]' : ''}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )
         ) : quickPickColumns.length > 0 && (
           <YtmCarousel
-            eyebrow={selectedMood === 'All' ? 'START RADIO FROM A SONG' : `${selectedMood.toUpperCase()} RADIO`}
-            title={selectedMood === 'All' ? 'Quick picks' : `${selectedMood} picks`}
+            eyebrow={selectedMood === 'All' ? 'Start Radio From a Song' : `${selectedMood} Radio`}
+            title={selectedMood === 'All' ? 'Quick Picks' : `${selectedMood} Picks`}
             itemCount={quickPickColumns.length}
             actionPill={{
-              label: 'Play all',
+              label: 'Play All',
               onClick: () => {
                 if (quickPicks.length > 0) {
                   playTrack(quickPicks[0], quickPicks);
                 }
               },
             }}
-            trackClassName="gap-6"
+            trackClassName="gap-4"
           >
             {quickPickColumns.map((col, colIdx) => (
               <div
@@ -286,7 +347,7 @@ export default function Discovery() {
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${colIdx + 1} of ${quickPickColumns.length}`}
-                className="min-w-[300px] sm:min-w-[360px] lg:w-[calc((100%-48px)/3)] flex-shrink-0 snap-start flex flex-col"
+                className="w-[88vw] max-w-[360px] flex-shrink-0 snap-start apple-group-card p-1.5 flex flex-col"
               >
                 {col.map((track, rowIdx) => (
                   <TrackRow
@@ -296,6 +357,7 @@ export default function Discovery() {
                     showStats={false}
                     compact
                     disableSwipe
+                    className={rowIdx < col.length - 1 ? 'border-b border-[var(--apple-separator)]' : ''}
                   />
                 ))}
               </div>
@@ -303,14 +365,14 @@ export default function Discovery() {
           </YtmCarousel>
         )}
 
-        {/* 3. Shelf 2: Mixed for you (when browse content loaded) */}
+        {/* 3. Mixed For You — Responsive Even-Column Grid / Carousel */}
         {loading && mixedForYouItems.length === 0 ? (
           <section className="space-y-4">
             <Skeleton className="h-7 w-48" />
-            <div className="flex gap-6 overflow-hidden">
+            <div className="grid grid-cols-2 fold:grid-cols-4 tablet:grid-cols-5 desktop:grid-cols-6 gap-4">
               {[1, 2, 3, 4, 5, 6].map(i => (
-                <div key={i} className="w-[176px] flex-shrink-0 space-y-2.5">
-                  <Skeleton className="w-full aspect-square rounded-[6px]" />
+                <div key={i} className="space-y-2">
+                  <Skeleton className="w-full aspect-square rounded-2xl" />
                   <Skeleton className="h-4 w-4/5" />
                   <Skeleton className="h-3.5 w-3/5" />
                 </div>
@@ -319,11 +381,11 @@ export default function Discovery() {
           </section>
         ) : mixedForYouItems.length > 0 && (
           <YtmCarousel
-            eyebrow={playHistory.length > 0 ? 'BASED ON YOUR LISTENING' : undefined}
-            title="Mixed for you"
+            eyebrow={playHistory.length > 0 ? 'Based on Your Listening' : undefined}
+            title="Mixed For You"
             itemCount={mixedForYouItems.length}
             actionPill={{ label: 'More', to: '/feed' }}
-            trackClassName="gap-4 md:gap-6"
+            trackClassName="gap-4 fold:gap-5"
           >
             {mixedForYouItems.map((item, idx) => {
               const isAlbum = item.type === 'Album';
@@ -333,7 +395,7 @@ export default function Discovery() {
                   role="group"
                   aria-roledescription="slide"
                   aria-label={`${idx + 1} of ${mixedForYouItems.length}`}
-                  className="w-[164px] sm:w-[176px] md:w-[192px] flex-shrink-0 snap-start"
+                  className="w-[156px] fold:w-[172px] tablet:w-[184px] desktop:w-[196px] flex-shrink-0 snap-start"
                 >
                   <YtmMediaCard
                     title={item.title}
@@ -356,7 +418,7 @@ export default function Discovery() {
             title={category}
             itemCount={Math.min(items.length, 15)}
             actionPill={{ label: 'More', to: `/section?category=${encodeURIComponent(category)}` }}
-            trackClassName="gap-4 md:gap-6"
+            trackClassName="gap-4 fold:gap-5"
           >
             {items.slice(0, 15).map((item, idx) => {
               const isAlbum = item.type === 'Album';
@@ -369,7 +431,7 @@ export default function Discovery() {
                   role="group"
                   aria-roledescription="slide"
                   aria-label={`${idx + 1} of ${Math.min(items.length, 15)}`}
-                  className="w-[164px] sm:w-[176px] md:w-[192px] flex-shrink-0 snap-start"
+                  className="w-[156px] fold:w-[172px] tablet:w-[184px] desktop:w-[196px] flex-shrink-0 snap-start"
                 >
                   <YtmMediaCard
                     title={item.title}
@@ -385,13 +447,13 @@ export default function Discovery() {
           </YtmCarousel>
         ))}
 
-        {/* 5. Recommended Artists Shelf with VN / US / KR / GB Region Chips */}
+        {/* 5. Recommended Artists with VN / US / KR / GB Segmented Switcher */}
         <YtmCarousel
-          title="Recommended artists"
+          title="Recommended Artists"
           itemCount={artists.length}
           actionPill={{ label: 'More', to: '/artists' }}
           headerRightExtra={
-            <div className="hidden sm:flex items-center gap-1.5 mr-1">
+            <div className="hidden sm:flex apple-segmented mr-1">
               {ARTIST_REGIONS.map(({ label }) => {
                 const active = artistRegion === label;
                 return (
@@ -399,10 +461,8 @@ export default function Discovery() {
                     key={label}
                     type="button"
                     onClick={() => setArtistRegion(label)}
-                    className={`h-8 px-3 rounded-[8px] text-xs font-medium transition ${
-                      active
-                        ? 'bg-white text-[#030303]'
-                        : 'bg-white/10 text-white hover:bg-white/[0.16] border border-white/10'
+                    className={`apple-segmented-item !py-1 !px-3 text-xs ${
+                      active ? 'apple-segmented-item-active' : ''
                     }`}
                   >
                     {label}
@@ -411,11 +471,11 @@ export default function Discovery() {
               })}
             </div>
           }
-          trackClassName="gap-4 md:gap-6"
+          trackClassName="gap-4 fold:gap-5"
         >
           {artistsLoading && artists.length === 0 ? (
             [1, 2, 3, 4, 5, 6].map(i => (
-              <div key={i} className="w-[160px] sm:w-[176px] flex-shrink-0 flex flex-col items-center space-y-2.5">
+              <div key={i} className="w-[144px] fold:w-[164px] flex-shrink-0 flex flex-col items-center space-y-2.5">
                 <Skeleton className="w-full aspect-square rounded-full" />
                 <Skeleton className="h-4 w-2/3" />
                 <Skeleton className="h-3 w-1/3" />
@@ -428,7 +488,7 @@ export default function Discovery() {
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${idx + 1} of ${artists.length}`}
-                className="w-[160px] sm:w-[176px] md:w-[184px] flex-shrink-0 snap-start"
+                className="w-[144px] fold:w-[164px] tablet:w-[176px] flex-shrink-0 snap-start"
               >
                 <YtmMediaCard
                   variant="artist"
@@ -445,52 +505,49 @@ export default function Discovery() {
         </YtmCarousel>
 
         {/* Mobile artist region chips */}
-        <div className="flex sm:hidden items-center gap-2 -mt-6">
-          {ARTIST_REGIONS.map(({ label }) => {
-            const active = artistRegion === label;
-            return (
-              <button
-                key={`mob-${label}`}
-                type="button"
-                onClick={() => setArtistRegion(label)}
-                className={`h-8 px-3 rounded-[8px] text-xs font-medium transition ${
-                  active
-                    ? 'bg-white text-[#030303]'
-                    : 'bg-white/10 text-white hover:bg-white/[0.16] border border-white/10'
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
+        <div className="flex sm:hidden items-center gap-2 -mt-5">
+          <div className="apple-segmented">
+            {ARTIST_REGIONS.map(({ label }) => {
+              const active = artistRegion === label;
+              return (
+                <button
+                  key={`mob-${label}`}
+                  type="button"
+                  onClick={() => setArtistRegion(label)}
+                  className={`apple-segmented-item !py-1 !px-3 text-xs ${
+                    active ? 'apple-segmented-item-active' : ''
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* 6. Trending Ranked List + Charts Link */}
+        {/* 6. Trending Ranked List in Apple Grouped Card */}
         <section className="space-y-4">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-wider text-white/70 mb-1">TOP SONGS</p>
-              <h2
-                className="text-[22px] sm:text-[24px] md:text-[28px] font-bold tracking-tight text-white leading-[1.2]"
-                style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-              >
-                Trending
-              </h2>
+              <p className="text-[11px] uppercase tracking-wider text-[var(--apple-label-tertiary)] font-semibold mb-0.5">
+                Top Songs
+              </p>
+              <h2 className="apple-section-title">Trending</h2>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2">
               {trendingTracks.length > 0 && (
                 <button
                   type="button"
                   onClick={() => playTrack(trendingTracks[0], trendingTracks)}
-                  className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition"
+                  className="h-9 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-[13px] font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                 >
-                  Play all
+                  Play All
                 </button>
               )}
               <Link
                 to="/charts"
-                className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 inline-flex items-center justify-center transition"
+                className="h-9 px-4 rounded-full bg-[var(--apple-accent-soft)] text-[13px] font-semibold text-[var(--apple-accent)] hover:brightness-105 inline-flex items-center justify-center transition"
               >
                 Charts
               </Link>
@@ -498,13 +555,33 @@ export default function Discovery() {
           </div>
 
           {trendingLoading && trendingTracks.length === 0 ? (
-            <div className="space-y-2">
+            <div className="apple-group-card p-3 space-y-2">
               {[1, 2, 3, 4, 5].map(i => (
-                <Skeleton key={i} className="h-14 w-full rounded-[6px]" />
+                <Skeleton key={i} className="h-14 w-full rounded-xl" />
+              ))}
+            </div>
+          ) : layout.useGroupedTwoColumn && trendingTracks.length > 4 ? (
+            <div className="grid grid-cols-2 gap-4 fold-hinge-aware">
+              {[trendingTracks.slice(0, Math.ceil(trendingTracks.length / 2)), trendingTracks.slice(Math.ceil(trendingTracks.length / 2))].map((col, colIdx) => (
+                <div key={`trend-col-${colIdx}`} className="apple-group-card p-1.5 overflow-hidden">
+                  {col.map((track, idx) => {
+                    const globalIdx = colIdx === 0 ? idx : Math.ceil(trendingTracks.length / 2) + idx;
+                    return (
+                      <TrackRow
+                        key={`trending-${track.id}-${globalIdx}`}
+                        track={track}
+                        index={globalIdx}
+                        rankDelta={globalIdx < 3 ? 'up' : globalIdx % 4 === 0 ? 'down' : 'neutral'}
+                        queue={trendingTracks}
+                        className={idx < col.length - 1 ? '' : 'border-b-0'}
+                      />
+                    );
+                  })}
+                </div>
               ))}
             </div>
           ) : (
-            <div className="divide-y-0">
+            <div className="apple-group-card p-1.5 overflow-hidden">
               {trendingTracks.map((track, idx) => (
                 <TrackRow
                   key={`trending-${track.id}-${idx}`}

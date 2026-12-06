@@ -21,7 +21,7 @@ export function Logo({
     const isCompactHeader = !showBadge && !showSubtitle;
 
     return (
-        <div className={`inline-flex items-center gap-2 select-none group ${className}`}>
+        <div className={`inline-flex items-center gap-2.5 select-none group ${className}`}>
             {/* Unified KV Music Brand Mark — matches /icon.svg, PWA icon & SPK icon */}
             <svg
                 width={size}
@@ -29,8 +29,8 @@ export function Logo({
                 viewBox="0 0 512 512"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="flex-shrink-0 block transition-transform duration-300 group-hover:scale-105"
-                style={{ borderRadius: Math.round(size * 0.22) }}
+                className="flex-shrink-0 block transition-transform duration-300 group-hover:scale-105 shadow-sm"
+                style={{ borderRadius: Math.round(size * 0.24) }}
                 aria-hidden="true"
             >
                 <defs>
@@ -63,20 +63,20 @@ export function Logo({
                 <div className="flex flex-col leading-tight">
                     <div className="flex items-center gap-1.5">
                         <span
-                            className={`font-bold tracking-tight text-white transition ${
-                                isCompactHeader ? 'text-[18px] leading-none ytm-display-font' : 'text-base'
+                            className={`font-bold tracking-tight text-[var(--apple-label-primary)] transition ${
+                                isCompactHeader ? 'text-[17px] leading-none ytm-display-font' : 'text-base'
                             }`}
                         >
                             KV Music
                         </span>
                         {showBadge && (
-                            <span className="text-[8px] font-black px-1.5 py-0.5 rounded bg-white/15 text-white uppercase tracking-wider">
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--apple-accent-soft)] text-[var(--apple-accent)] uppercase tracking-wider">
                                 PRO
                             </span>
                         )}
                     </div>
                     {showSubtitle && (
-                        <span className="text-[8px] font-bold text-white/60 tracking-widest uppercase">
+                        <span className="text-[10px] font-semibold text-[var(--apple-label-tertiary)] tracking-widest uppercase">
                             HI-RES STREAMING
                         </span>
                     )}

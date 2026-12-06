@@ -1,15 +1,20 @@
 import { useState, useEffect, useRef } from 'react';
-import { Search, Settings, LogOut, User, X, Menu, ArrowLeft } from 'lucide-react';
+import {
+  Search, Settings, LogOut, User, X, Menu, ArrowLeft,
+  Home, Compass, TrendingUp, Library, PanelLeft,
+} from 'lucide-react';
 import { useNavigate, useSearchParams, Link, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import { usePlayerStore } from '../stores/playerStore';
 import { useAuthStore } from '../stores/authStore';
 import { toast } from '../stores/toastStore';
+import { useAdaptiveLayout } from '../hooks/useAdaptiveLayout';
 
 export interface HeaderProps {
   onToggleGuide?: () => void;
   isGuideCollapsed?: boolean;
   scrolled?: boolean;
+  searchTriggerSeq?: number;
 }
 
 interface GradientColor {
@@ -17,18 +22,26 @@ interface GradientColor {
   to: string;
 }
 
+const TOP_NAV_TABS = [
+  { to: '/', label: 'Home', icon: Home, match: (p: string) => p === '/' },
+  { to: '/feed', label: 'Explore', icon: Compass, match: (p: string) => p === '/feed' || p === '/explore' },
+  { to: '/charts', label: 'Charts', icon: TrendingUp, match: (p: string) => p === '/charts' },
+  { to: '/library', label: 'Library', icon: Library, match: (p: string) => p === '/library' || p.startsWith('/collection') },
+] as const;
+
 function getAvatarGradient(avatarColor: string): string {
   try {
     const parsed: GradientColor = JSON.parse(avatarColor);
     return `linear-gradient(135deg, ${parsed.from}, ${parsed.to})`;
   } catch {
-    return 'linear-gradient(135deg, #FF0033, #FF2791)';
+    return 'linear-gradient(135deg, #FF6422, #D93E00)';
   }
 }
 
-export default function Header({ onToggleGuide, isGuideCollapsed, scrolled }: HeaderProps) {
+export default function Header({ onToggleGuide, isGuideCollapsed, scrolled, searchTriggerSeq }: HeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const layout = useAdaptiveLayout();
   const [searchParams] = useSearchParams();
   const urlQuery = searchParams.get('q') || '';
   const [query, setQuery] = useState(urlQuery);
@@ -36,19 +49,31 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled }: He
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [internalScrolled, setInternalScrolled] = useState(false);
+
   const setIsSettingsOpen = usePlayerStore(s => s.setIsSettingsOpen);
   const addRecentSearch = usePlayerStore(s => s.addRecentSearch);
   const user = useAuthStore(s => s.user);
   const isLoggedIn = useAuthStore(s => s.isLoggedIn);
   const logout = useAuthStore(s => s.logout);
   const openAuthModal = useAuthStore(s => s.openAuthModal);
+
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const desktopSearchInputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suggestTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suggestAbortRef = useRef<AbortController | null>(null);
   const isFocusedRef = useRef(false);
   const isComposingRef = useRef(false);
+
+  useEffect(() => {
+    if (!searchTriggerSeq) return;
+    if (layout.isDesktop) {
+      desktopSearchInputRef.current?.focus();
+    } else {
+      setIsMobileSearchOpen(true);
+    }
+  }, [searchTriggerSeq, layout.isDesktop]);
 
   useEffect(() => {
     if (scrolled !== undefined) return;
@@ -165,53 +190,111 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled }: He
   const isScrolled = scrolled ?? internalScrolled;
   const hasDropdown = showSuggestions && suggestions.length > 0 && Boolean(query.trim());
   const displayLetter = user ? user.name.trim()[0]?.toUpperCase() || '?' : '?';
-  const avatarGradient = user ? getAvatarGradient(user.avatarColor) : 'linear-gradient(135deg, #FF0033, #FF2791)';
+  const avatarGradient = user ? getAvatarGradient(user.avatarColor) : 'linear-gradient(135deg, #FF6422, #D93E00)';
 
   return (
-    <>
-      <header
-        className={`sticky top-0 z-[60] h-16 shrink-0 bg-[#030303]/95 backdrop-blur-md border-b transition-colors duration-200 select-none ${
-          isScrolled ? 'border-white/10' : 'border-transparent'
+    <header
+      className="sticky top-0 z-[60] shrink-0 pt-[env(safe-area-inset-top,0px)] px-3 fold:px-5 pt-2.5 pb-1.5 select-none pointer-events-none"
+    >
+      <div
+        className={`relative h-[54px] fold:h-[58px] mx-auto max-w-[1520px] rounded-2xl px-3 fold:px-4 flex items-center justify-between gap-2.5 fold:gap-4 pointer-events-auto pwa-titlebar-drag transition-all duration-200 ${
+          isScrolled ? 'apple-glass-dense' : 'apple-glass'
         }`}
       >
-        <div className="h-full px-4 md:px-6 flex items-center justify-between gap-3 md:gap-6">
-          {/* Left: Guide Toggle + Brand Logo */}
-          <div className="flex items-center gap-3 flex-shrink-0">
-            <button
-              type="button"
-              onClick={() => onToggleGuide?.()}
-              aria-label="Toggle navigation guide"
-              aria-expanded={isGuideCollapsed !== undefined ? !isGuideCollapsed : undefined}
-              className="hidden md:inline-flex w-10 h-10 rounded-full items-center justify-center text-white hover:bg-white/10 transition"
-            >
-              <Menu className="w-6 h-6" />
-            </button>
+        {/* Left: Drawer/Sidebar Toggle + Brand Logo + Collapsed Desktop Inline Tabs */}
+        <div className="flex items-center gap-2 fold:gap-3 flex-shrink-0 pwa-titlebar-nodrag">
+          <button
+            type="button"
+            onClick={() => onToggleGuide?.()}
+            aria-label={layout.isDesktop ? 'Toggle sidebar' : 'Open navigation drawer'}
+            aria-expanded={isGuideCollapsed !== undefined ? !isGuideCollapsed : undefined}
+            className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
+          >
+            {layout.isDesktop ? <PanelLeft className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
 
-            <Link
-              to="/"
-              className="hover:opacity-90 active:scale-95 transition flex-shrink-0 flex items-center"
-              aria-label="KV Music Home"
-            >
-              <Logo size={28} showBadge={false} showSubtitle={false} />
-            </Link>
-          </div>
+          <Link
+            to="/"
+            className="hover:opacity-90 active:scale-95 transition flex-shrink-0 flex items-center"
+            aria-label="KV Music Home"
+          >
+            <Logo
+              size={28}
+              showBadge={false}
+              showSubtitle={false}
+              showText={!layout.isFoldable}
+            />
+          </Link>
 
-          {/* Center: Desktop/Tablet YTM Search Box */}
-          <form onSubmit={handleFormSubmit} className="hidden md:block flex-1 max-w-[480px] relative">
+          {/* On Desktop when sidebar is collapsed, show inline tab pills so navigation stays one-click */}
+          {layout.isDesktop && isGuideCollapsed && (
+            <nav aria-label="Primary sections" className="ml-2 flex items-center gap-1 p-1 rounded-full bg-[var(--apple-bg-tertiary)]/75 border border-[var(--apple-separator)]">
+              {TOP_NAV_TABS.map(({ to, label, icon: Icon, match }) => {
+                const active = match(location.pathname);
+                return (
+                  <Link
+                    key={to}
+                    to={to}
+                    aria-current={active ? 'page' : undefined}
+                    className={`h-8 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[13px] transition ${
+                      active
+                        ? 'bg-[var(--apple-bg-secondary)] text-[var(--apple-accent)] font-semibold shadow-sm'
+                        : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] font-medium'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" strokeWidth={active ? 2.25 : 1.8} />
+                    <span>{label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
+        </div>
+
+        {/* Center: Foldable / Tablet Floating Tab Pill OR Desktop Search Pill */}
+        {layout.useTopTabPill && (
+          <nav
+            aria-label="Top navigation tabs"
+            className="flex items-center gap-0.5 tablet:gap-1 p-1 rounded-full bg-[var(--apple-bg-tertiary)]/80 border border-[var(--apple-separator)] pwa-titlebar-nodrag overflow-x-auto no-scrollbar max-w-full"
+          >
+            {TOP_NAV_TABS.map(({ to, label, icon: Icon, match }) => {
+              const active = match(location.pathname);
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={active ? 'page' : undefined}
+                  className={`h-8 tablet:h-9 px-2.5 tablet:px-3.5 rounded-full inline-flex items-center gap-1.5 text-[12px] tablet:text-[13px] whitespace-nowrap transition flex-shrink-0 ${
+                    active
+                      ? 'bg-[var(--apple-bg-secondary)] text-[var(--apple-accent)] font-semibold shadow-sm'
+                      : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] font-medium'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 flex-shrink-0" strokeWidth={active ? 2.3 : 1.8} />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
+        {layout.isDesktop && (
+          <form onSubmit={handleFormSubmit} className="flex-1 max-w-[440px] relative pwa-titlebar-nodrag">
             <div
-              className={`relative flex items-center w-full h-10 bg-[#212121] focus-within:bg-[#030303] border border-white/15 focus-within:border-white/30 transition-colors ${
-                hasDropdown ? 'rounded-t-[8px]' : 'rounded-[8px]'
+              className={`relative flex items-center w-full h-10 bg-[var(--apple-bg-tertiary)]/90 focus-within:bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)] focus-within:border-[var(--apple-accent)] transition-colors ${
+                hasDropdown ? 'rounded-t-2xl rounded-b-none' : 'rounded-full'
               }`}
             >
               <button
                 type="submit"
-                className="w-10 h-10 flex items-center justify-center text-white/60 hover:text-white transition flex-shrink-0"
+                className="w-10 h-10 flex items-center justify-center text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] transition flex-shrink-0"
                 aria-label="Search"
               >
-                <Search className="w-[18px] h-[18px]" />
+                <Search className="w-[17px] h-[17px]" />
               </button>
 
               <input
+                ref={desktopSearchInputRef}
                 type="text"
                 value={query}
                 onChange={(e) => {
@@ -233,26 +316,29 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled }: He
                   isFocusedRef.current = false;
                   setTimeout(() => setShowSuggestions(false), 150);
                 }}
-                placeholder="Search songs, albums, artists, podcasts"
-                className="flex-1 min-w-0 bg-transparent text-white placeholder:text-white/50 text-[15px] leading-[22px] font-normal focus:outline-none pr-2"
+                placeholder="Search songs, albums, artists…"
+                className="flex-1 min-w-0 bg-transparent text-[var(--apple-label-primary)] placeholder:text-[var(--apple-label-tertiary)] text-[14px] leading-[20px] font-normal focus:outline-none pr-2"
               />
 
-              {query && (
+              {query ? (
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleClearSearch}
-                  className="w-9 h-9 mr-0.5 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition flex-shrink-0"
+                  className="w-8 h-8 mr-1 rounded-full flex items-center justify-center text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition flex-shrink-0"
                   aria-label="Clear search"
                 >
                   <X className="w-4 h-4" />
                 </button>
+              ) : (
+                <span className="mr-3 text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-[var(--apple-bg-secondary)] text-[var(--apple-label-tertiary)] border border-[var(--apple-separator)] pointer-events-none">
+                  /
+                </span>
               )}
             </div>
 
-            {/* Live Autocomplete Dropdown (ytmusic-search-suggestions-section) */}
             {hasDropdown && (
-              <div className="absolute top-full left-0 right-0 bg-[#212121] border-x border-b border-white/15 rounded-b-[8px] shadow-2xl py-2 overflow-hidden z-[70]">
+              <div className="absolute top-full left-0 right-0 apple-glass-dense border-t-0 rounded-b-2xl py-1.5 overflow-hidden z-[70]">
                 {suggestions.map((s, i) => (
                   <button
                     key={`${s}-${i}`}
@@ -261,119 +347,121 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled }: He
                       e.preventDefault();
                       handleSuggestionSelect(s);
                     }}
-                    className="w-full flex items-center gap-3.5 px-4 py-2 text-[14px] text-white/90 hover:bg-white/10 transition text-left"
+                    className="w-full flex items-center gap-3 px-4 py-2 text-[14px] text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition text-left"
                   >
-                    <Search className="w-4 h-4 text-white/50 flex-shrink-0" />
+                    <Search className="w-4 h-4 text-[var(--apple-label-tertiary)] flex-shrink-0" />
                     <span className="truncate">{s}</span>
                   </button>
                 ))}
               </div>
             )}
           </form>
+        )}
 
-          {/* Right: Mobile Search Trigger, Settings, Account */}
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+        {/* Right: Search Trigger (Foldable/Tablet + optional Compact), Settings, Account */}
+        <div className="flex items-center gap-1.5 flex-shrink-0 pwa-titlebar-nodrag">
+          {!layout.isDesktop && (
             <button
               type="button"
               onClick={() => setIsMobileSearchOpen(v => !v)}
-              className="md:hidden w-10 h-10 rounded-full inline-flex items-center justify-center text-white hover:bg-white/10 transition"
-              aria-label="Search"
+              className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
+              aria-label="Open search"
             >
-              <Search className="w-5 h-5" />
+              <Search className="w-[19px] h-[19px]" />
             </button>
+          )}
 
-            <button
-              type="button"
-              onClick={() => setIsSettingsOpen(true)}
-              className="w-10 h-10 rounded-full inline-flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition"
-              aria-label="Settings"
-              title="Settings"
-            >
-              <Settings className="w-5 h-5" />
-            </button>
+          <button
+            type="button"
+            onClick={() => setIsSettingsOpen(true)}
+            className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
+            aria-label="Settings"
+            title="Settings"
+          >
+            <Settings className="w-[19px] h-[19px]" />
+          </button>
 
-            <div className="relative" ref={dropdownRef}>
-              {isLoggedIn ? (
-                <button
-                  type="button"
-                  onClick={() => setIsDropdownOpen(v => !v)}
-                  className="w-8 h-8 rounded-full text-white font-bold flex items-center justify-center text-xs cursor-pointer border border-white/20 hover:opacity-90 active:scale-95 transition select-none"
-                  style={{ background: avatarGradient }}
-                  aria-label="Account menu"
-                  aria-expanded={isDropdownOpen}
-                >
-                  {displayLetter}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('login')}
-                  className="h-8 px-4 rounded-full bg-white text-[#030303] hover:bg-white/90 text-[14px] font-medium transition active:scale-95 whitespace-nowrap"
-                >
-                  Sign in
-                </button>
-              )}
+          <div className="relative" ref={dropdownRef}>
+            {isLoggedIn ? (
+              <button
+                type="button"
+                onClick={() => setIsDropdownOpen(v => !v)}
+                className="w-9 h-9 rounded-full text-white font-bold flex items-center justify-center text-xs cursor-pointer border border-white/25 hover:opacity-90 active:scale-95 transition select-none shadow-sm"
+                style={{ background: avatarGradient }}
+                aria-label="Account menu"
+                aria-expanded={isDropdownOpen}
+              >
+                {displayLetter}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className="h-9 px-4 rounded-full bg-[var(--apple-accent-btn-bg)] text-[var(--apple-accent-btn-text)] hover:brightness-105 text-[13px] font-semibold transition active:scale-95 whitespace-nowrap"
+              >
+                Sign In
+              </button>
+            )}
 
-              {isLoggedIn && isDropdownOpen && (
-                <div className="absolute right-0 top-10 w-52 bg-[#212121] border border-white/15 rounded-[8px] shadow-2xl py-1.5 z-[70]">
-                  <div className="px-4 py-2.5 border-b border-white/10">
-                    <p className="text-[14px] font-medium text-white truncate">{user?.name}</p>
-                    <p className="text-[12px] text-white/60 truncate">{user?.email || 'KV Music Member'}</p>
-                  </div>
-                  <Link
-                    to="/profile"
-                    onClick={() => setIsDropdownOpen(false)}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-white/90 hover:text-white hover:bg-white/10 transition text-left"
-                  >
-                    <User className="w-4 h-4 text-white/70" />
-                    <span>Profile</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsDropdownOpen(false);
-                      setIsSettingsOpen(true);
-                    }}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-white/90 hover:text-white hover:bg-white/10 transition text-left"
-                  >
-                    <Settings className="w-4 h-4 text-white/70" />
-                    <span>Settings</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await logout();
-                      setIsDropdownOpen(false);
-                      toast('Signed out');
-                    }}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-white/90 hover:text-white hover:bg-white/10 transition text-left"
-                  >
-                    <LogOut className="w-4 h-4 text-white/70" />
-                    <span>Sign Out</span>
-                  </button>
+            {isLoggedIn && isDropdownOpen && (
+              <div className="absolute right-0 top-11 w-56 apple-glass-dense rounded-2xl py-1.5 z-[70]">
+                <div className="px-4 py-2.5 border-b border-[var(--apple-separator)]">
+                  <p className="text-[14px] font-semibold text-[var(--apple-label-primary)] truncate">{user?.name}</p>
+                  <p className="text-[12px] text-[var(--apple-label-secondary)] truncate">{user?.email || 'KV Music Member'}</p>
                 </div>
-              )}
-            </div>
+                <Link
+                  to="/profile"
+                  onClick={() => setIsDropdownOpen(false)}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition text-left"
+                >
+                  <User className="w-4 h-4 text-[var(--apple-label-secondary)]" />
+                  <span>Profile</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    setIsSettingsOpen(true);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition text-left"
+                >
+                  <Settings className="w-4 h-4 text-[var(--apple-label-secondary)]" />
+                  <span>Settings</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await logout();
+                    setIsDropdownOpen(false);
+                    toast('Signed out');
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[var(--apple-red)] hover:bg-[var(--apple-hover)] transition text-left"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Mobile Expandable Top Search Overlay */}
-        {isMobileSearchOpen && (
-          <div className="md:hidden absolute inset-0 z-[65] h-16 bg-[#030303] px-3 flex items-center gap-2 border-b border-white/10">
+        {/* Expandable Search Bar Overlay (Compact / Foldable / Tablet) */}
+        {!layout.isDesktop && isMobileSearchOpen && (
+          <div className="absolute inset-0 z-[65] rounded-2xl apple-glass-dense px-2.5 flex items-center gap-2 pwa-titlebar-nodrag">
             <button
               type="button"
               onClick={() => {
                 setIsMobileSearchOpen(false);
                 setShowSuggestions(false);
               }}
-              className="w-10 h-10 rounded-full flex items-center justify-center text-white hover:bg-white/10 transition flex-shrink-0"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition flex-shrink-0"
               aria-label="Close search"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
 
             <form onSubmit={handleFormSubmit} className="flex-1 min-w-0 relative">
-              <div className="flex items-center w-full h-10 bg-[#212121] focus-within:bg-[#030303] rounded-[8px] border border-white/15 focus-within:border-white/30 px-3">
+              <div className="flex items-center w-full h-10 bg-[var(--apple-bg-tertiary)] rounded-full border border-[var(--apple-separator)] focus-within:border-[var(--apple-accent)] px-3.5">
                 <input
                   autoFocus
                   type="text"
@@ -397,15 +485,15 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled }: He
                     isFocusedRef.current = false;
                     setTimeout(() => setShowSuggestions(false), 150);
                   }}
-                  placeholder="Search songs, albums, artists..."
-                  className="flex-1 min-w-0 bg-transparent text-white placeholder:text-white/50 text-[15px] focus:outline-none pr-2"
+                  placeholder="Search songs, albums, artists…"
+                  className="flex-1 min-w-0 bg-transparent text-[var(--apple-label-primary)] placeholder:text-[var(--apple-label-tertiary)] text-[15px] focus:outline-none pr-2"
                 />
                 {query && (
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={handleClearSearch}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-white/60 hover:text-white transition"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] transition"
                     aria-label="Clear search"
                   >
                     <X className="w-4 h-4" />
@@ -414,7 +502,7 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled }: He
               </div>
 
               {hasDropdown && (
-                <div className="fixed top-16 left-0 right-0 bg-[#212121] border-b border-white/15 shadow-2xl py-2 z-[70]">
+                <div className="absolute top-[calc(100%+8px)] left-0 right-0 apple-glass-dense rounded-2xl py-1.5 z-[70]">
                   {suggestions.map((s, i) => (
                     <button
                       key={`mob-${s}-${i}`}
@@ -423,9 +511,9 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled }: He
                         e.preventDefault();
                         handleSuggestionSelect(s);
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-white/90 hover:bg-white/10 transition text-left"
+                      className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition text-left"
                     >
-                      <Search className="w-4 h-4 text-white/50 flex-shrink-0" />
+                      <Search className="w-4 h-4 text-[var(--apple-label-tertiary)] flex-shrink-0" />
                       <span className="truncate">{s}</span>
                     </button>
                   ))}
@@ -434,7 +522,7 @@ export default function Header({ onToggleGuide, isGuideCollapsed, scrolled }: He
             </form>
           </div>
         )}
-      </header>
-    </>
+      </div>
+    </header>
   );
 }

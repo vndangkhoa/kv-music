@@ -67,7 +67,7 @@ export default function Artist() {
                         ? infoVal.photo
                         : topSongs[0]?.cover_url ||
                           infoVal?.photo ||
-                          `https://ui-avatars.com/api/?name=${encodeURIComponent(artistName)}&background=212121&color=fff&size=256&bold=true`;
+                          `https://ui-avatars.com/api/?name=${encodeURIComponent(artistName)}&background=D93E00&color=fff&size=256&bold=true`;
 
                 setArtist({
                     name: artistName,
@@ -128,21 +128,21 @@ export default function Artist() {
     if (loading) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[60vh]">
-                <div className="w-10 h-10 rounded-full border-2 border-white/80 border-t-transparent animate-spin" />
+                <div className="w-9 h-9 rounded-full border-2 border-[var(--apple-accent)] border-t-transparent animate-spin" />
             </div>
         );
     }
 
     if (!artist) {
-        return <div className="p-8 text-white">Artist not found</div>;
+        return <div className="p-8 text-[var(--apple-label-primary)]">Artist not found</div>;
     }
 
     const visibleSongs = showAllSongs ? artist.topSongs : artist.topSongs.slice(0, 5);
 
     return (
-        <div className="min-h-full bg-transparent text-white pb-20">
-            {/* Full-Bleed Immersive Gradient Hero (ytmusic-immersive-header-renderer) */}
-            <header className="relative w-full overflow-hidden">
+        <div className="min-h-full bg-transparent text-[var(--apple-label-primary)] pb-16">
+            {/* Full-Bleed Immersive Hero with Dark Contrast Scrim */}
+            <header className="relative w-full overflow-hidden rounded-b-3xl">
                 {artist.photo && (
                     <img
                         src={artist.photo}
@@ -151,22 +151,18 @@ export default function Artist() {
                         className="absolute inset-0 w-full h-full object-cover object-top"
                     />
                 )}
-                <div className="absolute inset-0 bg-black/45" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#030303] via-[#030303]/65 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
 
-                <div className="relative z-10 max-w-[1478px] mx-auto px-4 md:px-10 pt-24 sm:pt-36 md:pt-52 pb-8 space-y-4">
-                    <h1
-                        className="text-[36px] sm:text-[42px] md:text-[45px] font-bold tracking-tight text-white leading-[1.1]"
-                        style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                    >
+                <div className="relative z-10 max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 pt-24 sm:pt-36 md:pt-44 pb-8 space-y-4 text-white">
+                    <h1 className="text-[32px] sm:text-[40px] md:text-[44px] font-bold tracking-tight text-white leading-tight">
                         {artist.name}
                     </h1>
 
-                    <p className="text-sm text-white/70">
-                        Monthly listeners • {artist.topSongs.length} top songs
+                    <p className="text-sm text-white/80">
+                        Artist • {artist.topSongs.length} top songs
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
                         <button
                             type="button"
                             onClick={() => {
@@ -177,7 +173,7 @@ export default function Artist() {
                                 }
                             }}
                             disabled={artist.topSongs.length === 0}
-                            className="h-9 px-6 rounded-full bg-[#F1F1F1] hover:bg-white text-[#030303] text-sm font-medium inline-flex items-center gap-2 transition active:scale-95 disabled:opacity-50"
+                            className="apple-btn-primary h-10 px-5 text-sm disabled:opacity-50"
                         >
                             <Shuffle className="w-4 h-4" />
                             <span>Shuffle</span>
@@ -191,7 +187,7 @@ export default function Artist() {
                                 }
                             }}
                             disabled={artist.topSongs.length === 0}
-                            className="h-9 px-6 rounded-full bg-[#F1F1F1] hover:bg-white text-[#030303] text-sm font-medium inline-flex items-center gap-2 transition active:scale-95 disabled:opacity-50"
+                            className="h-10 px-5 rounded-full apple-glass-clear text-sm font-semibold inline-flex items-center gap-2 transition active:scale-95 disabled:opacity-50"
                         >
                             <Radio className="w-4 h-4" />
                             <span>Mix</span>
@@ -200,10 +196,10 @@ export default function Artist() {
                         <button
                             type="button"
                             onClick={handleToggleSubscribe}
-                            className={`h-9 px-5 rounded-full text-sm font-medium border transition ${
+                            className={`h-10 px-5 rounded-full text-sm font-semibold border transition ${
                                 isSubscribed
-                                    ? 'border-white/25 text-white/80 bg-white/10 hover:bg-white/15'
-                                    : 'border-[#FF5577] text-[#FF5577] hover:bg-[#FF5577]/10'
+                                    ? 'bg-white/20 border-white/40 text-white hover:bg-white/25'
+                                    : 'bg-white text-[#1D1D1F] border-white hover:bg-white/90'
                             }`}
                         >
                             {isSubscribed ? 'Subscribed' : 'Subscribe'}
@@ -212,19 +208,14 @@ export default function Artist() {
                 </div>
             </header>
 
-            <div className="max-w-[1478px] mx-auto px-4 md:px-10 py-6 space-y-12">
-                {/* Top Songs Table */}
+            <div className="max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 py-8 space-y-10">
+                {/* Top Songs */}
                 <section className="space-y-4">
-                    <h2
-                        className="text-[22px] md:text-[26px] font-bold tracking-tight text-white"
-                        style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                    >
-                        Songs
-                    </h2>
+                    <h2 className="apple-section-title">Songs</h2>
 
                     {artist.topSongs.length > 0 ? (
                         <>
-                            <div className="space-y-0.5">
+                            <div className="apple-group-card p-1.5 overflow-hidden">
                                 {visibleSongs.map((track, idx) => (
                                     <TrackRow
                                         key={`${track.id}-${idx}`}
@@ -235,19 +226,19 @@ export default function Artist() {
                             </div>
 
                             {artist.topSongs.length > 5 && (
-                                <div className="pt-2">
+                                <div className="pt-1">
                                     <button
                                         type="button"
                                         onClick={() => setShowAllSongs(v => !v)}
-                                        className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition"
+                                        className="apple-btn-secondary h-9 px-5 text-xs"
                                     >
-                                        {showAllSongs ? 'Show less' : 'Show all'}
+                                        {showAllSongs ? 'Show Less' : 'Show All'}
                                     </button>
                                 </div>
                             )}
                         </>
                     ) : (
-                        <p className="text-sm text-white/60">No songs found for this artist.</p>
+                        <p className="text-sm text-[var(--apple-label-secondary)]">No songs found for this artist.</p>
                     )}
                 </section>
 
@@ -256,7 +247,7 @@ export default function Artist() {
                     <YtmCarousel
                         title="Albums"
                         itemCount={derivedAlbums.length}
-                        trackClassName="gap-4 md:gap-6"
+                        trackClassName="gap-4 fold:gap-5"
                     >
                         {derivedAlbums.map((alb, idx) => (
                             <div
@@ -264,7 +255,7 @@ export default function Artist() {
                                 role="group"
                                 aria-roledescription="slide"
                                 aria-label={`${idx + 1} of ${derivedAlbums.length}`}
-                                className="w-[164px] sm:w-[176px] md:w-[192px] flex-shrink-0 snap-start"
+                                className="w-[156px] fold:w-[172px] tablet:w-[184px] flex-shrink-0 snap-start"
                             >
                                 <YtmMediaCard
                                     title={alb.title}
@@ -286,9 +277,9 @@ export default function Artist() {
                 {/* Fans Might Also Like */}
                 {relatedArtists.length > 0 && (
                     <YtmCarousel
-                        title="Fans might also like"
+                        title="Fans Might Also Like"
                         itemCount={relatedArtists.length}
-                        trackClassName="gap-4 md:gap-6"
+                        trackClassName="gap-4 fold:gap-5"
                     >
                         {relatedArtists.map((rel, idx) => (
                             <div
@@ -296,7 +287,7 @@ export default function Artist() {
                                 role="group"
                                 aria-roledescription="slide"
                                 aria-label={`${idx + 1} of ${relatedArtists.length}`}
-                                className="w-[160px] sm:w-[176px] md:w-[184px] flex-shrink-0 snap-start"
+                                className="w-[144px] fold:w-[164px] tablet:w-[176px] flex-shrink-0 snap-start"
                             >
                                 <YtmMediaCard
                                     variant="artist"

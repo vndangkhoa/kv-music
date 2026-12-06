@@ -220,22 +220,17 @@ export default function Library() {
         <div
             ref={containerRef}
             {...pullProps}
-            className="min-h-full bg-transparent text-white"
+            className="min-h-full bg-transparent text-[var(--apple-label-primary)]"
         >
             {indicator}
 
-            <div className="max-w-[1478px] mx-auto px-4 md:px-10 py-6 space-y-8">
+            <div className="max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 py-5 space-y-8">
                 {/* Header & Toolbar */}
                 <header className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-4">
-                        <h1
-                            className="text-[28px] sm:text-[32px] md:text-[34px] font-bold tracking-tight text-white leading-[1.15]"
-                            style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                        >
-                            Library
-                        </h1>
+                        <h1 className="apple-large-title">Library</h1>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2.5">
                             <YtmDropdown
                                 value={sortBy}
                                 options={SORT_OPTIONS}
@@ -245,19 +240,18 @@ export default function Library() {
                             <button
                                 type="button"
                                 onClick={() => setShowCreateModal(true)}
-                                className="h-9 px-4 rounded-full bg-white/10 hover:bg-white/20 text-sm font-medium text-white inline-flex items-center gap-1.5 transition"
+                                className="apple-btn-primary h-9 px-4 text-[13px]"
                             >
                                 <Plus className="w-4 h-4" />
-                                <span>New playlist</span>
+                                <span>New Playlist</span>
                             </button>
                         </div>
                     </div>
 
-                    {/* Filter Chips */}
                     <div
                         role="tablist"
                         aria-label="Library category filters"
-                        className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1"
+                        className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
                     >
                         {filterChips.map(({ key, label }) => {
                             const isActive = localTab === key;
@@ -268,10 +262,10 @@ export default function Library() {
                                     role="tab"
                                     aria-selected={isActive}
                                     onClick={() => handleTabChange(isActive && key !== 'all' ? 'all' : key)}
-                                    className={`h-8 px-3 rounded-[8px] text-sm font-medium whitespace-nowrap transition flex-shrink-0 ${
+                                    className={`h-9 px-4 rounded-full text-[13px] font-semibold whitespace-nowrap transition flex-shrink-0 ${
                                         isActive
-                                            ? 'bg-white text-[#030303]'
-                                            : 'bg-white/10 text-white hover:bg-white/[0.16] border border-white/10'
+                                            ? 'bg-[var(--apple-accent-btn-bg)] text-[var(--apple-accent-btn-text)] shadow-sm'
+                                            : 'bg-[var(--apple-bg-secondary)] text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] border border-[var(--apple-separator)]'
                                     }`}
                                 >
                                     {label}
@@ -282,71 +276,66 @@ export default function Library() {
                 </header>
 
                 {!isLoggedIn && (
-                    <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 rounded-[10px] bg-[#181818] border border-white/10">
+                    <div className="apple-group-card flex flex-wrap items-center justify-between gap-4 px-5 py-4">
                         <div className="min-w-0">
-                            <p className="text-sm font-semibold text-white">
+                            <p className="text-[15px] font-semibold text-[var(--apple-label-primary)]">
                                 Sync your playlists across devices
                             </p>
-                            <p className="text-xs text-white/60 mt-0.5">
-                                Create an account or sign in to save your playlists and removals to your profile.
+                            <p className="text-[13px] text-[var(--apple-label-secondary)] mt-0.5">
+                                Sign in or create an account to keep playlists and edits in sync everywhere.
                             </p>
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">
                             <button
                                 type="button"
                                 onClick={() => openAuthModal('login')}
-                                className="h-8 px-4 rounded-full bg-white/10 hover:bg-white/20 text-xs font-medium text-white inline-flex items-center gap-1.5 transition"
+                                className="apple-btn-secondary h-9 px-4 text-xs"
                             >
                                 <LogIn className="w-3.5 h-3.5" />
-                                <span>Sign in</span>
+                                <span>Sign In</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => openAuthModal('register')}
-                                className="h-8 px-4 rounded-full bg-white text-[#030303] hover:bg-white/90 text-xs font-medium inline-flex items-center gap-1.5 transition"
+                                className="apple-btn-primary h-9 px-4 text-xs"
                             >
                                 <UserPlus className="w-3.5 h-3.5" />
-                                <span>Create account</span>
+                                <span>Create Account</span>
                             </button>
                         </div>
                     </div>
                 )}
 
-                {/* 1. Playlists Grid (includes Pinned Liked Music auto-playlist) */}
+                {/* 1. Playlists Grid */}
                 {showPlaylists && (
                     <section className="space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h2
-                                className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                                style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                            >
-                                Playlists
-                            </h2>
+                            <h2 className="apple-section-title">Playlists</h2>
                             <div className="flex items-center gap-3">
                                 {removedPlaylistIds.length > 0 && (
                                     <button
                                         type="button"
                                         onClick={() => void handleRestoreDefaults()}
-                                        className="h-7 px-3 rounded-full bg-white/10 hover:bg-white/20 text-xs font-medium text-white/80 hover:text-white inline-flex items-center gap-1.5 transition"
+                                        className="h-8 px-3 rounded-full bg-[var(--apple-bg-tertiary)] hover:bg-[var(--apple-hover)] text-xs font-semibold text-[var(--apple-label-primary)] inline-flex items-center gap-1.5 transition"
                                     >
                                         <RotateCcw className="w-3 h-3" />
-                                        <span>Restore defaults</span>
+                                        <span>Restore Defaults</span>
                                     </button>
                                 )}
-                                <span className="text-xs text-white/60 tabular-nums">
+                                <span className="text-xs font-semibold text-[var(--apple-label-tertiary)] tabular-nums">
                                     {sortedPlaylists.length + 1} items
                                 </span>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+                        <div className="grid grid-cols-2 fold:grid-cols-4 tablet:grid-cols-5 desktop:grid-cols-6 gap-4 fold:gap-5">
                             {/* Pinned Liked Music Auto-Playlist */}
                             <Link
                                 to="/collection/tracks"
-                                className="group flex flex-col w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white rounded-[6px]"
+                                className="group flex flex-col w-full rounded-2xl"
                             >
-                                <div className="relative w-full aspect-square rounded-[6px] overflow-hidden bg-gradient-to-br from-purple-600 via-fuchsia-600 to-red-500 flex items-center justify-center shadow-lg">
-                                    <ThumbsUp className="w-14 h-14 text-white fill-current drop-shadow-md transition-transform duration-300 group-hover:scale-105" />
+                                <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-gradient-to-br from-[#FF6422] via-[#D93E00] to-[#9B2226] flex items-center justify-center shadow-md border border-[var(--apple-separator)]">
+                                    <ThumbsUp className="w-12 h-12 text-white fill-current drop-shadow-md transition-transform duration-300 group-hover:scale-105" />
                                     {likedTracksData.length > 0 && (
                                         <button
                                             type="button"
@@ -356,17 +345,17 @@ export default function Library() {
                                                 playTrack(likedTracksData[0], likedTracksData);
                                             }}
                                             aria-label="Play Liked Music"
-                                            className="absolute bottom-2.5 right-2.5 w-11 h-11 rounded-full bg-black/80 hover:bg-black hover:scale-105 text-white flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all"
+                                            className="absolute bottom-2.5 right-2.5 w-11 h-11 rounded-full apple-glass-clear flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all"
                                         >
                                             <Play className="w-5 h-5 fill-current ml-0.5" />
                                         </button>
                                     )}
                                 </div>
                                 <div className="mt-2.5 min-w-0">
-                                    <h3 className="text-[14px] md:text-[15px] font-medium text-white leading-[1.25] line-clamp-2 group-hover:underline">
+                                    <h3 className="text-[14px] fold:text-[15px] font-semibold text-[var(--apple-label-primary)] leading-snug line-clamp-2 group-hover:underline">
                                         Liked Music
                                     </h3>
-                                    <p className="text-[14px] text-white/70 leading-[1.3] line-clamp-2 mt-1">
+                                    <p className="text-[13px] text-[var(--apple-label-secondary)] leading-snug line-clamp-2 mt-0.5">
                                         Auto playlist • {likedTracksData.length} {likedTracksData.length === 1 ? 'song' : 'songs'}
                                     </p>
                                 </div>
@@ -402,7 +391,7 @@ export default function Library() {
                                                         : `Remove ${playlist.title} from library`
                                                 }
                                                 title={isOwned ? 'Delete playlist' : 'Remove from library'}
-                                                className="w-8 h-8 rounded-full bg-black/75 hover:bg-[#ff4e45] text-white flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition"
+                                                className="w-8 h-8 rounded-full apple-glass-clear hover:bg-[var(--apple-red)] flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition"
                                             >
                                                 <Trash2 className="w-4 h-4" />
                                             </button>
@@ -418,17 +407,14 @@ export default function Library() {
                 {showAlbums && (
                     <section className="space-y-4">
                         <div className="flex items-center justify-between">
-                            <h2
-                                className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                                style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                            >
-                                Albums
-                            </h2>
-                            <span className="text-xs text-white/60 tabular-nums">{sortedAlbums.length}</span>
+                            <h2 className="apple-section-title">Albums</h2>
+                            <span className="text-xs font-semibold text-[var(--apple-label-tertiary)] tabular-nums">
+                                {sortedAlbums.length}
+                            </span>
                         </div>
 
                         {sortedAlbums.length > 0 ? (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+                            <div className="grid grid-cols-2 fold:grid-cols-4 tablet:grid-cols-5 desktop:grid-cols-6 gap-4 fold:gap-5">
                                 {sortedAlbums.map((album) => (
                                     <YtmMediaCard
                                         key={album.id}
@@ -442,10 +428,10 @@ export default function Library() {
                                 ))}
                             </div>
                         ) : (
-                            <div className="bg-[#181818] border border-white/10 rounded-[8px] p-10 text-center space-y-2">
-                                <Disc3 className="w-9 h-9 text-white/30 mx-auto" />
-                                <p className="text-sm font-medium text-white">No saved albums yet</p>
-                                <p className="text-xs text-white/60">Albums from your listening history will appear here.</p>
+                            <div className="apple-group-card p-10 text-center space-y-2">
+                                <Disc3 className="w-9 h-9 text-[var(--apple-label-tertiary)] mx-auto" />
+                                <p className="text-sm font-semibold text-[var(--apple-label-primary)]">No saved albums yet</p>
+                                <p className="text-xs text-[var(--apple-label-secondary)]">Albums from your listening history will appear here.</p>
                             </div>
                         )}
                     </section>
@@ -455,24 +441,21 @@ export default function Library() {
                 {showArtists && (
                     <section className="space-y-4">
                         <div className="flex items-center justify-between">
-                            <h2
-                                className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                                style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                            >
-                                Artists
-                            </h2>
-                            <span className="text-xs text-white/60 tabular-nums">{sortedArtists.length}</span>
+                            <h2 className="apple-section-title">Artists</h2>
+                            <span className="text-xs font-semibold text-[var(--apple-label-tertiary)] tabular-nums">
+                                {sortedArtists.length}
+                            </span>
                         </div>
 
                         {sortedArtists.length > 0 ? (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+                            <div className="grid grid-cols-2 fold:grid-cols-4 tablet:grid-cols-5 desktop:grid-cols-6 gap-4 fold:gap-5">
                                 {sortedArtists.map((artistName) => (
                                     <Link
                                         key={artistName}
                                         to={`/artist/${encodeURIComponent(artistName)}`}
-                                        className="group flex flex-col items-center text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-white rounded-[6px]"
+                                        className="group flex flex-col items-center text-center rounded-2xl"
                                     >
-                                        <div className="relative w-full aspect-square rounded-full overflow-hidden bg-[#181818]">
+                                        <div className="relative w-full aspect-square rounded-full overflow-hidden bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)]">
                                             <ArtistAvatar
                                                 artistName={artistName}
                                                 className="w-full h-full rounded-full border-0"
@@ -485,23 +468,23 @@ export default function Library() {
                                                     playArtist(artistName);
                                                 }}
                                                 aria-label={`Play ${artistName}`}
-                                                className="absolute bottom-3 right-3 w-11 h-11 rounded-full bg-black/80 hover:bg-black hover:scale-105 text-white flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all"
+                                                className="absolute bottom-2.5 right-2.5 w-11 h-11 rounded-full apple-glass-clear flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all"
                                             >
                                                 <Play className="w-5 h-5 fill-current ml-0.5" />
                                             </button>
                                         </div>
-                                        <h3 className="text-[14px] md:text-[15px] font-medium text-white mt-2.5 truncate max-w-full group-hover:underline">
+                                        <h3 className="text-[14px] fold:text-[15px] font-semibold text-[var(--apple-label-primary)] mt-2.5 truncate max-w-full group-hover:underline">
                                             {artistName}
                                         </h3>
-                                        <p className="text-[14px] text-white/70 mt-0.5">Artist</p>
+                                        <p className="text-[13px] text-[var(--apple-label-secondary)] mt-0.5">Artist</p>
                                     </Link>
                                 ))}
                             </div>
                         ) : (
-                            <div className="bg-[#181818] border border-white/10 rounded-[8px] p-10 text-center space-y-2">
-                                <Users className="w-9 h-9 text-white/30 mx-auto" />
-                                <p className="text-sm font-medium text-white">No subscribed artists yet</p>
-                                <p className="text-xs text-white/60">Subscribe to artists to keep them in your library.</p>
+                            <div className="apple-group-card p-10 text-center space-y-2">
+                                <Users className="w-9 h-9 text-[var(--apple-label-tertiary)] mx-auto" />
+                                <p className="text-sm font-semibold text-[var(--apple-label-primary)]">No subscribed artists yet</p>
+                                <p className="text-xs text-[var(--apple-label-secondary)]">Subscribe to artists to keep them in your library.</p>
                             </div>
                         )}
                     </section>
@@ -511,26 +494,21 @@ export default function Library() {
                 {showSongs && (
                     <section className="space-y-4">
                         <div className="flex items-center justify-between gap-4">
-                            <h2
-                                className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                                style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                            >
-                                Songs
-                            </h2>
+                            <h2 className="apple-section-title">Songs</h2>
                             {sortedLiked.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => playTrack(sortedLiked[0], sortedLiked)}
-                                    className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 inline-flex items-center gap-2 transition"
+                                    className="h-9 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-[13px] font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] inline-flex items-center gap-2 transition"
                                 >
                                     <Play className="w-3.5 h-3.5 fill-current" />
-                                    <span>Play all</span>
+                                    <span>Play All</span>
                                 </button>
                             )}
                         </div>
 
                         {sortedLiked.length > 0 ? (
-                            <div className="space-y-0.5">
+                            <div className="apple-group-card p-1.5 overflow-hidden">
                                 {visibleLikes.map((track, i) => (
                                     <TrackRow
                                         key={`lib-like-${track.id}-${i}`}
@@ -539,26 +517,26 @@ export default function Library() {
                                     />
                                 ))}
                                 {hasMoreLikes && (
-                                    <>
+                                    <div className="px-3 pb-3">
                                         <div ref={likesSentinelRef} className="pt-2" aria-hidden>
-                                            <Skeleton className="h-14 w-full rounded-[6px]" />
+                                            <Skeleton className="h-14 w-full rounded-xl" />
                                         </div>
-                                        <p className="text-center text-xs text-white/50 pt-1">
+                                        <p className="text-center text-xs text-[var(--apple-label-tertiary)] pt-2">
                                             Showing {visibleLikes.length} of {totalLikes} songs
                                         </p>
-                                    </>
+                                    </div>
                                 )}
                             </div>
                         ) : (
-                            <div className="bg-[#181818] border border-white/10 rounded-[8px] p-10 text-center space-y-3">
-                                <Music className="w-9 h-9 text-white/30 mx-auto" />
-                                <p className="text-base font-bold text-white">Explore your favorites</p>
-                                <p className="text-sm text-white/60">Like songs to build your Liked Music collection.</p>
+                            <div className="apple-group-card p-10 text-center space-y-3">
+                                <Music className="w-9 h-9 text-[var(--apple-label-tertiary)] mx-auto" />
+                                <p className="text-base font-bold text-[var(--apple-label-primary)]">Explore your favorites</p>
+                                <p className="text-sm text-[var(--apple-label-secondary)]">Like songs to build your Liked Music collection.</p>
                                 <Link
                                     to="/feed"
-                                    className="inline-flex items-center justify-center h-9 px-5 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition"
+                                    className="apple-btn-secondary h-9 px-5 text-sm inline-flex"
                                 >
-                                    Explore music
+                                    Explore Music
                                 </Link>
                             </div>
                         )}
@@ -569,25 +547,20 @@ export default function Library() {
                 {showRecent && (
                     <section className="space-y-4">
                         <div className="flex items-center justify-between gap-4">
-                            <h2
-                                className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                                style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                            >
-                                History
-                            </h2>
+                            <h2 className="apple-section-title">History</h2>
                             {recent.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => playTrack(recent[0], recent)}
-                                    className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition"
+                                    className="h-9 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-[13px] font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                                 >
-                                    Play all
+                                    Play All
                                 </button>
                             )}
                         </div>
 
                         {recent.length > 0 ? (
-                            <div className="space-y-0.5">
+                            <div className="apple-group-card p-1.5 overflow-hidden">
                                 {visibleRecent.map((track, i) => (
                                     <TrackRow
                                         key={`lib-recent-${track.id}-${i}`}
@@ -596,20 +569,20 @@ export default function Library() {
                                     />
                                 ))}
                                 {hasMoreRecent && (
-                                    <>
+                                    <div className="px-3 pb-3">
                                         <div ref={recentSentinelRef} className="pt-2" aria-hidden>
-                                            <Skeleton className="h-14 w-full rounded-[6px]" />
+                                            <Skeleton className="h-14 w-full rounded-xl" />
                                         </div>
-                                        <p className="text-center text-xs text-white/50 pt-1">
+                                        <p className="text-center text-xs text-[var(--apple-label-tertiary)] pt-2">
                                             Showing {visibleRecent.length} of {totalRecent} recent songs
                                         </p>
-                                    </>
+                                    </div>
                                 )}
                             </div>
                         ) : (
-                            <div className="bg-[#181818] border border-white/10 rounded-[8px] p-10 text-center space-y-2">
-                                <Clock className="w-9 h-9 text-white/30 mx-auto" />
-                                <p className="text-sm font-medium text-white">No listening history yet</p>
+                            <div className="apple-group-card p-10 text-center space-y-2">
+                                <Clock className="w-9 h-9 text-[var(--apple-label-tertiary)] mx-auto" />
+                                <p className="text-sm font-semibold text-[var(--apple-label-primary)]">No listening history yet</p>
                             </div>
                         )}
                     </section>

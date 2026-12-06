@@ -16,7 +16,7 @@ export default function CoverImage({ src, alt, className = "", fallbackText = "â
     if (!src || error) {
         return (
             <div
-                className={`relative overflow-hidden bg-gradient-to-br from-[#231914] via-[#18181b] to-[#111318] flex items-center justify-center ${className}`}
+                className={`relative overflow-hidden bg-[var(--apple-bg-tertiary)] flex items-center justify-center ${className}`}
                 aria-label={alt}
                 onClick={onClick}
             >
@@ -29,7 +29,7 @@ export default function CoverImage({ src, alt, className = "", fallbackText = "â
     return (
         <div className={`relative overflow-hidden ${className}`} onClick={onClick}>
             {!loaded && (
-                <div className="absolute inset-0 bg-neutral-800 animate-pulse" />
+                <div className="absolute inset-0 bg-[var(--apple-bg-tertiary)] animate-pulse" />
             )}
             <img
                 src={src}

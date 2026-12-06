@@ -14,30 +14,15 @@ import { YtmGuideSidebar } from '../SoundCloudSidebar';
 import { usePlayerStore } from '../../stores/playerStore';
 import { useAuthStore } from '../../stores/authStore';
 import { libraryService } from '../../services/library';
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia(query).matches : false
-  );
-
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    setMatches(media.matches);
-    const listener = (e: MediaQueryListEvent) => setMatches(e.matches);
-    media.addEventListener('change', listener);
-    return () => media.removeEventListener('change', listener);
-  }, [query]);
-
-  return matches;
-}
+import { useAdaptiveLayout } from '../../hooks/useAdaptiveLayout';
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 
 export default function AppLayout() {
   const location = useLocation();
-  const isMobile = useMediaQuery('(max-width: 767px)');
-  const isCompactDesktop = useMediaQuery('(max-width: 1149px)');
-  const [guideCollapsed, setGuideCollapsed] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(max-width: 1149px)').matches : false
-  );
+  const layout = useAdaptiveLayout();
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchTriggerSeq, setSearchTriggerSeq] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
   const mainRef = useRef<HTMLElement | null>(null);
 
@@ -49,24 +34,20 @@ export default function AppLayout() {
   const currentTrack = usePlayerStore(s => s.currentTrack);
   const loadTrack = usePlayerStore(s => s.loadTrack);
 
-  // Auto-collapse guide below 1150px and expand at >=1150px
-  useEffect(() => {
-    setGuideCollapsed(isCompactDesktop);
-  }, [isCompactDesktop]);
-
   useEffect(() => {
     setIsScrolled((mainRef.current?.scrollTop ?? 0) > 4);
+    setDrawerOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
-    if (isMobile && !currentTrack) {
+    if (layout.isCompact && !currentTrack) {
       libraryService.getInitialTrendingTracks().then(tracks => {
         if (tracks.length > 0) {
           loadTrack(tracks[0], tracks);
         }
       }).catch(() => {});
     }
-  }, [isMobile, currentTrack, loadTrack]);
+  }, [layout.isCompact, currentTrack, loadTrack]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -75,25 +56,57 @@ export default function AppLayout() {
     return () => clearInterval(interval);
   }, []);
 
-  const guideWidth = isMobile ? '0px' : guideCollapsed ? '72px' : '240px';
+  useKeyboardShortcuts({
+    onSearch: () => setSearchTriggerSeq(s => s + 1),
+    onSettings: () => setIsSettingsOpen(true),
+  });
+
+  const handleToggleGuide = () => {
+    if (layout.isDesktop) {
+      setDesktopSidebarOpen(v => !v);
+    } else {
+      setDrawerOpen(v => !v);
+    }
+  };
+
+  const hasFloatingBottomBar = Boolean(currentTrack);
+  const contentBottomPad = layout.isCompact
+    ? hasFloatingBottomBar
+      ? 'pb-[176px]'
+      : 'pb-[108px]'
+    : hasFloatingBottomBar
+      ? 'pb-[124px]'
+      : 'pb-12';
+
+  const guideWidth = layout.isDesktop && desktopSidebarOpen ? '264px' : '0px';
 
   return (
     <div
       style={{ '--ytm-guide-width': guideWidth } as React.CSSProperties}
-      className="h-[100dvh] w-screen flex flex-col overflow-hidden bg-[#030303] text-white relative select-none"
+      className="h-[100dvh] w-screen flex flex-col overflow-hidden bg-[var(--apple-bg-primary)] text-[var(--apple-label-primary)] relative select-none"
     >
-      {/* YouTube Music Web Top Header (64px) */}
-      <Header
-        onToggleGuide={() => setGuideCollapsed(v => !v)}
-        isGuideCollapsed={guideCollapsed}
-        scrolled={isScrolled}
+      {/* Subtle Ambient Top Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[280px] z-0"
+        style={{ background: 'var(--apple-ambient-glow)' }}
       />
 
-      {/* Main Shell Body: Left Guide Rail + Scrollable Content Canvas */}
-      <div className="flex-1 min-h-0 flex relative bg-[#030303]">
-        <div className="hidden md:flex shrink-0 h-full">
-          <YtmGuideSidebar collapsed={guideCollapsed} />
-        </div>
+      {/* Floating Liquid Glass Top Chrome */}
+      <Header
+        onToggleGuide={handleToggleGuide}
+        isGuideCollapsed={layout.isDesktop ? !desktopSidebarOpen : !drawerOpen}
+        scrolled={isScrolled}
+        searchTriggerSeq={searchTriggerSeq}
+      />
+
+      {/* Main Content Shell */}
+      <div className="flex-1 min-h-0 flex relative z-10 px-0 desktop:px-3 gap-0 desktop:gap-3">
+        {layout.isDesktop && desktopSidebarOpen && (
+          <div className="shrink-0 h-full pb-3 pt-1">
+            <YtmGuideSidebar mode="docked" />
+          </div>
+        )}
 
         <main
           ref={mainRef}
@@ -101,38 +114,43 @@ export default function AppLayout() {
             const next = e.currentTarget.scrollTop > 4;
             if (next !== isScrolled) setIsScrolled(next);
           }}
-          className="flex-1 min-w-0 overflow-y-auto ytm-scroller relative bg-[#030303] pb-[136px] md:pb-[88px]"
+          className={`flex-1 min-w-0 overflow-y-auto ytm-scroller relative ${contentBottomPad}`}
         >
-          {/* Subtle top 220px YTM ambient radial gradient wash */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[220px] z-0"
-            style={{
-              background:
-                'radial-gradient(ellipse 80% 100% at 35% 0%, rgba(110, 28, 42, 0.28) 0%, rgba(58, 22, 16, 0.14) 45%, rgba(3, 3, 3, 0) 100%)',
-            }}
-          />
-
           <div className="relative z-10 min-h-full">
             <Outlet />
           </div>
         </main>
       </div>
 
-      {/* Mobile Player & Navigation */}
-      <MobileMiniBar />
-      <BottomNav />
+      {/* Bottom Scroll Edge Fade Band */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 bottom-0 h-16 apple-scroll-edge-bottom z-30"
+      />
 
-      {/* Desktop Bottom Footer Player + Split Player Overlay */}
-      <PlayerBar />
+      {/* Slide-Over Liquid Glass Drawer for Compact / Foldable / Tablet */}
+      {!layout.isDesktop && (
+        <YtmGuideSidebar
+          mode="drawer"
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+        />
+      )}
+
+      {/* Compact (< 600px): Floating Mini Player + Floating Liquid Glass Tab Bar */}
+      {layout.isCompact && <MobileMiniBar />}
+      {layout.isCompact && <BottomNav />}
+
+      {/* Foldable / Tablet / Desktop (>= 600px): Floating Liquid Glass Player Dock + Two-Pane Watch Overlay */}
+      {!layout.isCompact && <PlayerBar />}
 
       {/* HTML5 Audio Playback Engine */}
       <MiniPlayer />
 
-      {/* Mobile Full Screen Player Drawer */}
-      {isMobile && <MobileFullPlayer />}
+      {/* Mobile Full Screen Player Sheet */}
+      {layout.isCompact && <MobileFullPlayer />}
 
-      {/* PWA update banner (new version available -> reload) */}
+      {/* PWA Update Banner */}
       <SWUpdateBanner />
 
       {/* Modals & Toasts */}

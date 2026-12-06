@@ -254,10 +254,12 @@ export default function Search() {
     const hasAnyResults = results.length > 0 || albums.length > 0 || playlists.length > 0 || artistHits.length > 0;
 
     return (
-        <div className="min-h-full bg-transparent text-white">
-            <div className="max-w-[1478px] mx-auto px-4 md:px-10 py-6 space-y-8">
-                {/* Search Input (mobile-friendly in-page bar) & Filter Chips */}
-                <div className="space-y-4">
+        <div className="min-h-full bg-transparent text-[var(--apple-label-primary)]">
+            <div className="max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 py-5 space-y-8">
+                {/* Header + In-Page Search Field */}
+                <header className="space-y-4">
+                    <h1 className="apple-large-title">Search</h1>
+
                     <form
                         onSubmit={(e) => {
                             e.preventDefault();
@@ -269,9 +271,9 @@ export default function Search() {
                                 navigate(`/search?q=${encodeURIComponent(v)}`);
                             }
                         }}
-                        className="relative flex items-center w-full max-w-[860px] h-10 bg-white/10 border border-white/15 rounded-[8px] focus-within:bg-[#030303] focus-within:border-white/30 transition md:hidden"
+                        className="relative flex items-center w-full max-w-[680px] h-11 bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)] rounded-full focus-within:border-[var(--apple-accent)] shadow-sm transition desktop:hidden"
                     >
-                        <SearchIcon className="w-4 h-4 text-white/60 ml-3 flex-shrink-0" />
+                        <SearchIcon className="w-4 h-4 text-[var(--apple-label-tertiary)] ml-4 flex-shrink-0" />
                         <input
                             type="text"
                             value={inputValue}
@@ -289,14 +291,14 @@ export default function Search() {
                             onBlur={() => {
                                 isInputFocusedRef.current = false;
                             }}
-                            placeholder="Search songs, albums, artists, playlists"
-                            className="w-full px-3 py-2 bg-transparent text-white placeholder-white/50 text-base focus:outline-none"
+                            placeholder="Search songs, albums, artists, playlists…"
+                            className="w-full px-3 py-2 bg-transparent text-[var(--apple-label-primary)] placeholder-[var(--apple-label-tertiary)] text-[15px] focus:outline-none"
                         />
                         {inputValue && (
                             <button
                                 type="button"
                                 onClick={handleClearInput}
-                                className="p-2 text-white/60 hover:text-white transition"
+                                className="p-2.5 mr-1 text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] transition"
                                 aria-label="Clear search"
                             >
                                 <X className="w-4 h-4" />
@@ -308,7 +310,7 @@ export default function Search() {
                         <div
                             role="tablist"
                             aria-label="Search category filter"
-                            className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1"
+                            className="apple-segmented overflow-x-auto no-scrollbar max-w-full"
                         >
                             {SEARCH_TABS.map(tab => {
                                 const isActive = activeTab === tab;
@@ -319,10 +321,8 @@ export default function Search() {
                                         role="tab"
                                         aria-selected={isActive}
                                         onClick={() => setActiveTab(isActive && tab !== 'All' ? 'All' : tab)}
-                                        className={`h-8 px-3 rounded-[8px] text-sm font-medium whitespace-nowrap transition flex-shrink-0 ${
-                                            isActive
-                                                ? 'bg-white text-[#030303]'
-                                                : 'bg-white/10 text-white hover:bg-white/[0.16] border border-white/10'
+                                        className={`apple-segmented-item ${
+                                            isActive ? 'apple-segmented-item-active' : ''
                                         }`}
                                     >
                                         {tab}
@@ -333,60 +333,45 @@ export default function Search() {
                     )}
 
                     {searchError && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-[8px] bg-[#212121] border border-white/15 text-sm text-white/80">
+                        <div className="apple-group-card flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm text-[var(--apple-label-secondary)]">
                             <span>{searchError}</span>
                             <button
                                 type="button"
                                 onClick={() => performSearch(query)}
-                                className="h-8 px-4 rounded-full bg-white text-[#030303] text-sm font-medium hover:bg-white/90 transition"
+                                className="apple-btn-primary h-8 px-4 text-xs"
                             >
-                                Try again
+                                Try Again
                             </button>
                         </div>
                     )}
-                </div>
+                </header>
 
                 {/* Results */}
                 {loading && results.length === 0 ? (
                     <div className="space-y-6">
-                        <Skeleton className="h-48 w-full rounded-[8px]" />
-                        <div className="space-y-2">
+                        <Skeleton className="h-48 w-full rounded-2xl" />
+                        <div className="apple-group-card p-3 space-y-2">
                             {[1, 2, 3, 4, 5].map(i => (
-                                <Skeleton key={i} className="h-14 w-full rounded-[6px]" />
+                                <Skeleton key={i} className="h-14 w-full rounded-xl" />
                             ))}
                         </div>
                     </div>
                 ) : hasAnyResults ? (
-                    <div className="space-y-10">
-                        {/* Top Result Hero Card (ytmusic-card-shelf-renderer) */}
+                    <div className="space-y-9">
+                        {/* Top Result Hero Card */}
                         {activeTab === 'All' && (topArtist || topSong) && (
                             <section aria-label="Top result" className="space-y-3">
-                                <h2
-                                    className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                                    style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                                >
-                                    Top result
-                                </h2>
+                                <h2 className="apple-section-title">Top Result</h2>
 
-                                <div className="relative rounded-[8px] overflow-hidden border border-white/10 bg-[#181818]">
-                                    {topCover && (
-                                        <img
-                                            src={topCover}
-                                            alt=""
-                                            aria-hidden="true"
-                                            className="absolute inset-0 w-full h-full object-cover blur-[60px] opacity-40 scale-110 pointer-events-none"
-                                        />
-                                    )}
-                                    <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-[#030303]/70 to-[#030303]/95 pointer-events-none" />
-
-                                    <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2">
+                                <div className="apple-group-card overflow-hidden">
+                                    <div className="grid grid-cols-1 fold:grid-cols-2">
                                         {/* Left Primary Entity */}
                                         <div className="p-5 sm:p-6 flex flex-col justify-between gap-5">
                                             <div className="flex items-center gap-4 min-w-0">
                                                 {isTopArtistMatch && topArtist ? (
                                                     <Link
                                                         to={`/artist/${encodeURIComponent(topArtist.name)}`}
-                                                        className="w-20 h-20 sm:w-[100px] sm:h-[100px] rounded-full overflow-hidden flex-shrink-0 bg-[#212121] shadow-xl"
+                                                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden flex-shrink-0 bg-[var(--apple-bg-tertiary)] shadow-md border border-[var(--apple-separator)]"
                                                     >
                                                         <CoverImage
                                                             src={topArtist.photo}
@@ -398,7 +383,7 @@ export default function Search() {
                                                 ) : (
                                                     <div
                                                         onClick={() => topSong && playTrack(topSong, results)}
-                                                        className="w-20 h-20 sm:w-[100px] sm:h-[100px] rounded-[6px] overflow-hidden flex-shrink-0 bg-[#212121] shadow-xl cursor-pointer"
+                                                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden flex-shrink-0 bg-[var(--apple-bg-tertiary)] shadow-md border border-[var(--apple-separator)] cursor-pointer"
                                                     >
                                                         <CoverImage
                                                             src={topCover}
@@ -415,23 +400,17 @@ export default function Search() {
                                                             to={`/artist/${encodeURIComponent(topArtist.name)}`}
                                                             className="group inline-flex items-center gap-1 max-w-full"
                                                         >
-                                                            <h3
-                                                                className="text-[22px] sm:text-[24px] font-bold text-white leading-tight truncate group-hover:underline"
-                                                                style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                                                            >
+                                                            <h3 className="text-[22px] font-bold text-[var(--apple-label-primary)] leading-tight truncate group-hover:underline">
                                                                 {topArtist.name}
                                                             </h3>
-                                                            <ChevronRight className="w-5 h-5 text-white/70 flex-shrink-0" />
+                                                            <ChevronRight className="w-5 h-5 text-[var(--apple-label-secondary)] flex-shrink-0" />
                                                         </Link>
                                                     ) : (
-                                                        <h3
-                                                            className="text-[22px] sm:text-[24px] font-bold text-white leading-tight line-clamp-2"
-                                                            style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                                                        >
+                                                        <h3 className="text-[22px] font-bold text-[var(--apple-label-primary)] leading-tight line-clamp-2">
                                                             {topSong?.title}
                                                         </h3>
                                                     )}
-                                                    <p className="text-sm text-white/70 mt-1 truncate">
+                                                    <p className="text-sm text-[var(--apple-label-secondary)] mt-1 truncate">
                                                         {isTopArtistMatch && topArtist
                                                             ? 'Artist'
                                                             : `Song • ${topSong?.artist || 'Unknown Artist'}`}
@@ -439,7 +418,7 @@ export default function Search() {
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center gap-3">
+                                            <div className="flex items-center gap-2.5 flex-wrap">
                                                 <button
                                                     type="button"
                                                     onClick={() => {
@@ -449,7 +428,7 @@ export default function Search() {
                                                             playTrack(topSong, results);
                                                         }
                                                     }}
-                                                    className="h-9 px-5 rounded-full bg-white text-[#030303] hover:bg-white/90 text-sm font-medium inline-flex items-center gap-2 transition active:scale-95"
+                                                    className="apple-btn-primary h-9 px-5 text-[13px]"
                                                 >
                                                     {isTopArtistMatch ? (
                                                         <>
@@ -473,7 +452,7 @@ export default function Search() {
                                                             playTrack(topSong, results);
                                                         }
                                                     }}
-                                                    className="h-9 px-5 rounded-full border border-white/30 text-white hover:bg-white/10 text-sm font-medium inline-flex items-center gap-2 transition"
+                                                    className="apple-btn-secondary h-9 px-5 text-[13px]"
                                                 >
                                                     <Radio className="w-4 h-4" />
                                                     <span>Mix</span>
@@ -481,9 +460,9 @@ export default function Search() {
                                             </div>
                                         </div>
 
-                                        {/* Right Undercards Stack (up to 3 top tracks) */}
+                                        {/* Right Undercards Stack */}
                                         {results.length > 0 && (
-                                            <div className="bg-white/[0.04] p-4 space-y-1 border-t lg:border-t-0 lg:border-l border-white/10 flex flex-col justify-center">
+                                            <div className="bg-[var(--apple-bg-tertiary)]/35 p-3 space-y-0.5 border-t fold:border-t-0 fold:border-l border-[var(--apple-separator)] flex flex-col justify-center">
                                                 {results.slice(0, 3).map((track, idx) => (
                                                     <TrackRow
                                                         key={`top-undercard-${track.id}-${idx}`}
@@ -505,24 +484,19 @@ export default function Search() {
                         {(activeTab === 'All' || activeTab === 'Songs') && results.length > 0 && (
                             <section className="space-y-3">
                                 <div className="flex items-center justify-between gap-4">
-                                    <h2
-                                        className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                                        style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                                    >
-                                        Songs
-                                    </h2>
+                                    <h2 className="apple-section-title">Songs</h2>
                                     {activeTab === 'All' && results.length > 5 && (
                                         <button
                                             type="button"
                                             onClick={() => setActiveTab('Songs')}
-                                            className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition"
+                                            className="h-8 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-xs font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                                         >
-                                            Show all
+                                            Show All
                                         </button>
                                     )}
                                 </div>
 
-                                <div className="space-y-0.5">
+                                <div className="apple-group-card p-1.5 overflow-hidden">
                                     {(activeTab === 'All' ? results.slice(0, 6) : results).map((track, index) => (
                                         <TrackRow
                                             key={`${track.id}-${index}`}
@@ -533,8 +507,8 @@ export default function Search() {
                                 </div>
 
                                 {activeTab === 'Songs' && (
-                                    <div ref={lastElementRef} className="py-4">
-                                        {loading && <Skeleton className="h-14 w-full rounded-[6px]" />}
+                                    <div ref={lastElementRef} className="py-2">
+                                        {loading && <Skeleton className="h-14 w-full rounded-xl" />}
                                     </div>
                                 )}
                             </section>
@@ -544,24 +518,19 @@ export default function Search() {
                         {(activeTab === 'All' || activeTab === 'Artists') && artistHits.length > 0 && (
                             <section className="space-y-4">
                                 <div className="flex items-center justify-between gap-4">
-                                    <h2
-                                        className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                                        style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                                    >
-                                        Artists
-                                    </h2>
+                                    <h2 className="apple-section-title">Artists</h2>
                                     {activeTab === 'All' && artistHits.length > 6 && (
                                         <button
                                             type="button"
                                             onClick={() => setActiveTab('Artists')}
-                                            className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition"
+                                            className="h-8 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-xs font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                                         >
-                                            Show all
+                                            Show All
                                         </button>
                                     )}
                                 </div>
 
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-6">
+                                <div className="grid grid-cols-2 fold:grid-cols-4 tablet:grid-cols-5 desktop:grid-cols-6 gap-4 fold:gap-5">
                                     {(activeTab === 'All' ? artistHits.slice(0, 6) : artistHits).map(artist => (
                                         <YtmMediaCard
                                             key={artist.id}
@@ -582,24 +551,19 @@ export default function Search() {
                         {(activeTab === 'All' || activeTab === 'Albums') && albums.length > 0 && (
                             <section className="space-y-4">
                                 <div className="flex items-center justify-between gap-4">
-                                    <h2
-                                        className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                                        style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                                    >
-                                        Albums
-                                    </h2>
+                                    <h2 className="apple-section-title">Albums</h2>
                                     {activeTab === 'All' && albums.length > 6 && (
                                         <button
                                             type="button"
                                             onClick={() => setActiveTab('Albums')}
-                                            className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition"
+                                            className="h-8 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-xs font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                                         >
-                                            Show all
+                                            Show All
                                         </button>
                                     )}
                                 </div>
 
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-6">
+                                <div className="grid grid-cols-2 fold:grid-cols-4 tablet:grid-cols-5 desktop:grid-cols-6 gap-4 fold:gap-5">
                                     {(activeTab === 'All' ? albums.slice(0, 6) : albums).map(album => (
                                         <YtmMediaCard
                                             key={album.id}
@@ -619,24 +583,19 @@ export default function Search() {
                         {(activeTab === 'All' || activeTab === 'Playlists') && playlists.length > 0 && (
                             <section className="space-y-4">
                                 <div className="flex items-center justify-between gap-4">
-                                    <h2
-                                        className="text-[20px] md:text-[24px] font-bold tracking-tight text-white"
-                                        style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                                    >
-                                        Community playlists
-                                    </h2>
+                                    <h2 className="apple-section-title">Playlists</h2>
                                     {activeTab === 'All' && playlists.length > 6 && (
                                         <button
                                             type="button"
                                             onClick={() => setActiveTab('Playlists')}
-                                            className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition"
+                                            className="h-8 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-xs font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                                         >
-                                            Show all
+                                            Show All
                                         </button>
                                     )}
                                 </div>
 
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-6">
+                                <div className="grid grid-cols-2 fold:grid-cols-4 tablet:grid-cols-5 desktop:grid-cols-6 gap-4 fold:gap-5">
                                     {(activeTab === 'All' ? playlists.slice(0, 6) : playlists).map(playlist => (
                                         <YtmMediaCard
                                             key={playlist.id}
@@ -656,21 +615,16 @@ export default function Search() {
                     <div className="space-y-8">
                         {recentSearches.length > 0 && (
                             <section className="space-y-3">
-                                <h2
-                                    className="text-[18px] md:text-[20px] font-bold text-white"
-                                    style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                                >
-                                    Recent searches
-                                </h2>
+                                <h2 className="apple-section-title">Recent Searches</h2>
                                 <div className="flex flex-wrap gap-2">
                                     {recentSearches.map((q, i) => (
                                         <button
                                             key={i}
                                             type="button"
                                             onClick={() => handleRecentSearchClick(q)}
-                                            className="inline-flex items-center gap-2 h-8 px-3.5 bg-white/10 hover:bg-white/20 border border-white/10 rounded-[8px] text-sm font-medium text-white transition"
+                                            className="inline-flex items-center gap-2 h-9 px-3.5 bg-[var(--apple-bg-secondary)] hover:bg-[var(--apple-hover)] border border-[var(--apple-separator)] rounded-full text-[13px] font-medium text-[var(--apple-label-primary)] transition"
                                         >
-                                            <SearchIcon className="w-3.5 h-3.5 text-white/60" />
+                                            <SearchIcon className="w-3.5 h-3.5 text-[var(--apple-label-tertiary)]" />
                                             <span>{q}</span>
                                         </button>
                                     ))}
@@ -684,13 +638,8 @@ export default function Search() {
                                     .slice(0, 2)
                                     .map(([category, items]) => (
                                         <section key={category} className="space-y-4">
-                                            <h2
-                                                className="text-[20px] md:text-[24px] font-bold text-white"
-                                                style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                                            >
-                                                {category}
-                                            </h2>
-                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-6">
+                                            <h2 className="apple-section-title">{category}</h2>
+                                            <div className="grid grid-cols-2 fold:grid-cols-4 tablet:grid-cols-5 desktop:grid-cols-6 gap-4 fold:gap-5">
                                                 {items.slice(0, 6).map((item: StaticPlaylist) => (
                                                     <YtmMediaCard
                                                         key={item.id}
@@ -713,10 +662,14 @@ export default function Search() {
                         )}
                     </div>
                 ) : (
-                    <div className="text-center py-20 space-y-2">
-                        <SearchIcon className="w-12 h-12 mx-auto text-white/30 mb-3" />
-                        <h2 className="text-lg font-bold text-white">No results found for "{query}"</h2>
-                        <p className="text-sm text-white/60">Try searching for a different song, artist, album, or playlist.</p>
+                    <div className="apple-group-card text-center py-16 px-6 space-y-2">
+                        <SearchIcon className="w-11 h-11 mx-auto text-[var(--apple-label-tertiary)] mb-2" />
+                        <h2 className="text-lg font-bold text-[var(--apple-label-primary)]">
+                            No results found for &quot;{query}&quot;
+                        </h2>
+                        <p className="text-sm text-[var(--apple-label-secondary)]">
+                            Try searching for a different song, artist, album, or playlist.
+                        </p>
                     </div>
                 )}
             </div>

@@ -13,6 +13,7 @@ import {
     Plus,
     Search,
     Check,
+    ArrowLeft,
 } from 'lucide-react';
 import { usePlayerStore } from '../stores/playerStore';
 import { useLibraryStore } from '../stores/libraryStore';
@@ -128,7 +129,6 @@ export default function Playlist() {
                     return;
                 }
 
-                // Never query YouTube Search with a local/user playlist ID
                 if (isUserOwnedPlaylist({ id })) {
                     if (!cancelled) {
                         setPlaylist(null);
@@ -273,6 +273,13 @@ export default function Playlist() {
         }
     };
 
+    const handleShufflePlay = () => {
+        if (!playlist || playlist.tracks.length === 0) return;
+        if (!shuffle) toggleShuffle();
+        const rand = Math.floor(Math.random() * playlist.tracks.length);
+        playTrack(playlist.tracks[rand], playlist.tracks);
+    };
+
     const handleRemoveTrack = async (track: Track) => {
         if (!playlist || !isUserPlaylist) return;
         try {
@@ -407,12 +414,12 @@ export default function Playlist() {
 
     if (loading) {
         return (
-            <div className="max-w-[1478px] mx-auto px-4 md:px-10 py-10 space-y-6">
-                <div className="flex flex-col lg:flex-row gap-10">
-                    <Skeleton className="w-[264px] h-[264px] rounded-[8px] mx-auto lg:mx-0" />
-                    <div className="flex-1 space-y-3">
+            <div className="max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 py-8 space-y-6">
+                <div className="flex flex-col fold:flex-row gap-8">
+                    <Skeleton className="w-[240px] h-[240px] rounded-2xl mx-auto fold:mx-0" />
+                    <div className="flex-1 apple-group-card p-3 space-y-2">
                         {[1, 2, 3, 4, 5].map(i => (
-                            <Skeleton key={i} className="h-14 w-full rounded-[6px]" />
+                            <Skeleton key={i} className="h-14 w-full rounded-xl" />
                         ))}
                     </div>
                 </div>
@@ -423,12 +430,9 @@ export default function Playlist() {
     if (!playlist) {
         return (
             <div className="min-h-[60vh] flex items-center justify-center p-8">
-                <div className="text-center space-y-3">
-                    <h2 className="text-xl font-bold text-white">Playlist not found</h2>
-                    <Link
-                        to="/library"
-                        className="inline-flex items-center justify-center h-9 px-5 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 transition"
-                    >
+                <div className="apple-group-card p-10 text-center space-y-3">
+                    <h2 className="text-xl font-bold text-[var(--apple-label-primary)]">Playlist not found</h2>
+                    <Link to="/library" className="apple-btn-secondary h-9 px-5 text-sm inline-flex">
                         Back to Library
                     </Link>
                 </div>
@@ -446,25 +450,21 @@ export default function Playlist() {
     const isInLibrary = userPlaylists.some(p => p.id === playlist.id);
 
     return (
-        <div className="min-h-full bg-transparent text-white relative">
-            {/* 49vh Blurred Ambient Backdrop */}
-            {cover && (
-                <div className="absolute inset-x-0 top-0 h-[49vh] min-h-[340px] overflow-hidden pointer-events-none select-none">
-                    <img
-                        src={cover}
-                        alt=""
-                        aria-hidden="true"
-                        className="w-full h-full object-cover blur-[80px] scale-110 opacity-45"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-[#030303]/70 to-[#030303]" />
-                </div>
-            )}
+        <div className="min-h-full bg-transparent text-[var(--apple-label-primary)] relative">
+            <div className="max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 py-5 pb-16 space-y-12">
+                <Link
+                    to="/library"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] fold:hidden"
+                >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Library</span>
+                </Link>
 
-            <div className="relative z-10 max-w-[1478px] mx-auto px-4 md:px-10 pt-8 md:pt-14 pb-28 space-y-14">
-                <div className="flex flex-col lg:flex-row gap-10 lg:gap-14 items-start">
-                    {/* Left Sticky Column */}
-                    <aside className="w-full lg:w-[340px] xl:w-[380px] lg:sticky lg:top-20 flex flex-col items-center text-center flex-shrink-0">
-                        <div className="w-[216px] h-[216px] sm:w-[264px] sm:h-[264px] rounded-[8px] overflow-hidden shadow-2xl bg-[#181818]">
+                {/* Adaptive Split-View Detail Layout */}
+                <div className="flex flex-col fold:flex-row gap-8 tablet:gap-10 desktop:gap-12 items-start">
+                    {/* Left Sticky Hero Column */}
+                    <aside className="w-full fold:w-[264px] tablet:w-[300px] desktop:w-[340px] fold:sticky fold:top-6 flex flex-col items-center text-center flex-shrink-0">
+                        <div className="w-[210px] h-[210px] fold:w-[240px] fold:h-[240px] tablet:w-[272px] tablet:h-[272px] rounded-2xl overflow-hidden shadow-xl bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)]">
                             <CoverImage
                                 src={cover}
                                 alt={playlist.title}
@@ -473,34 +473,63 @@ export default function Playlist() {
                             />
                         </div>
 
-                        <h1
-                            className="text-[24px] sm:text-[28px] font-bold text-white leading-[1.2] mt-5 line-clamp-2"
-                            style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                        >
+                        <h1 className="text-[22px] tablet:text-[26px] font-bold text-[var(--apple-label-primary)] leading-tight mt-5 line-clamp-2">
                             {playlist.title}
                         </h1>
 
-                        <p className="text-sm text-white/70 mt-2">
+                        <p className="text-[13px] text-[var(--apple-label-secondary)] mt-1.5">
                             {isUserPlaylist ? 'Your playlist' : 'Playlist'} • {playlist.tracks.length}{' '}
                             {playlist.tracks.length === 1 ? 'song' : 'songs'}
-                            {totalMinutes > 0 ? ` • ${totalMinutes} minutes` : ''}
+                            {totalMinutes > 0 ? ` • ${totalMinutes} min` : ''}
                         </p>
 
                         {'description' in playlist && playlist.description && (
-                            <p className="text-sm text-white/60 mt-2 line-clamp-2 max-w-xs">
+                            <p className="text-[13px] text-[var(--apple-label-tertiary)] mt-2 line-clamp-2 max-w-xs">
                                 {playlist.description}
                             </p>
                         )}
 
-                        {/* Centered Action Button Triad */}
-                        <div className="flex items-center justify-center gap-5 mt-6">
+                        {/* Primary Play / Shuffle Pills (Single-line labels) */}
+                        <div className="flex items-center justify-center gap-2.5 mt-5 w-full max-w-[280px]">
+                            <button
+                                type="button"
+                                onClick={handleMainPlay}
+                                disabled={playlist.tracks.length === 0}
+                                className="apple-btn-primary flex-1 h-10 px-4 text-[13px] disabled:opacity-40"
+                            >
+                                {isPlaylistPlaying ? (
+                                    <>
+                                        <Pause className="w-4 h-4 fill-current" />
+                                        <span>Pause</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Play className="w-4 h-4 fill-current" />
+                                        <span>Play</span>
+                                    </>
+                                )}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleShufflePlay}
+                                disabled={playlist.tracks.length === 0}
+                                className="apple-btn-secondary flex-1 h-10 px-4 text-[13px] disabled:opacity-40"
+                            >
+                                <Shuffle className="w-4 h-4" />
+                                <span>Shuffle</span>
+                            </button>
+                        </div>
+
+                        {/* Secondary Icon Actions */}
+                        <div className="flex items-center justify-center gap-3 mt-3">
                             {isUserPlaylist ? (
                                 <button
                                     type="button"
                                     onClick={() => setShowEditModal(true)}
                                     aria-label="Edit playlist"
                                     title="Edit playlist"
-                                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
+                                    className="w-10 h-10 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] hover:bg-[var(--apple-hover)] text-[var(--apple-label-primary)] flex items-center justify-center transition"
                                 >
                                     <Pencil className="w-4 h-4" />
                                 </button>
@@ -511,25 +540,11 @@ export default function Playlist() {
                                     disabled={loadingTracks}
                                     aria-label={saved ? 'Saved playlist' : 'Save playlist to library'}
                                     title={loadingTracks ? 'Loading tracks…' : 'Save copy to your playlists'}
-                                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition disabled:opacity-40 disabled:pointer-events-none"
+                                    className="w-10 h-10 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] hover:bg-[var(--apple-hover)] text-[var(--apple-label-primary)] flex items-center justify-center transition disabled:opacity-40"
                                 >
-                                    <Bookmark className="w-5 h-5" fill={saved ? 'currentColor' : 'none'} />
+                                    <Bookmark className="w-4 h-4" fill={saved ? 'currentColor' : 'none'} />
                                 </button>
                             )}
-
-                            <button
-                                type="button"
-                                onClick={handleMainPlay}
-                                disabled={playlist.tracks.length === 0}
-                                aria-label={isPlaylistPlaying ? 'Pause playlist' : 'Play playlist'}
-                                className="w-16 h-16 rounded-full bg-[#F1F1F1] hover:bg-white text-[#030303] flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition disabled:opacity-50"
-                            >
-                                {isPlaylistPlaying ? (
-                                    <Pause className="w-7 h-7 fill-current" />
-                                ) : (
-                                    <Play className="w-7 h-7 fill-current ml-0.5" />
-                                )}
-                            </button>
 
                             <div ref={menuRef} className="relative">
                                 <button
@@ -539,15 +554,15 @@ export default function Playlist() {
                                     aria-label="More playlist actions"
                                     aria-haspopup="menu"
                                     aria-expanded={menuOpen}
-                                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
+                                    className="w-10 h-10 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] hover:bg-[var(--apple-hover)] text-[var(--apple-label-primary)] flex items-center justify-center transition"
                                 >
-                                    <MoreVertical className="w-5 h-5" />
+                                    <MoreVertical className="w-4 h-4" />
                                 </button>
 
                                 {menuOpen && (
                                     <div
                                         role="menu"
-                                        className="absolute right-0 top-full mt-2 w-52 py-1.5 rounded-[8px] bg-[#212121] border border-white/10 shadow-2xl z-30 text-left"
+                                        className="absolute right-0 top-full mt-2 w-52 py-1.5 rounded-2xl apple-glass-dense z-30 text-left"
                                     >
                                         {isUserPlaylist && (
                                             <>
@@ -558,10 +573,10 @@ export default function Playlist() {
                                                         setMenuOpen(false);
                                                         setShowAddSongs(v => !v);
                                                     }}
-                                                    className="w-full px-4 py-2.5 text-sm text-white hover:bg-white/[0.06] flex items-center gap-3"
+                                                    className="w-full px-4 py-2.5 text-sm text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center gap-3"
                                                 >
-                                                    <Plus className="w-4 h-4 text-white/80" />
-                                                    <span>Add songs</span>
+                                                    <Plus className="w-4 h-4 text-[var(--apple-label-secondary)]" />
+                                                    <span>Add Songs</span>
                                                 </button>
                                                 <button
                                                     type="button"
@@ -570,29 +585,13 @@ export default function Playlist() {
                                                         setMenuOpen(false);
                                                         setShowEditModal(true);
                                                     }}
-                                                    className="w-full px-4 py-2.5 text-sm text-white hover:bg-white/[0.06] flex items-center gap-3"
+                                                    className="w-full px-4 py-2.5 text-sm text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center gap-3"
                                                 >
-                                                    <Pencil className="w-4 h-4 text-white/80" />
-                                                    <span>Edit playlist</span>
+                                                    <Pencil className="w-4 h-4 text-[var(--apple-label-secondary)]" />
+                                                    <span>Edit Playlist</span>
                                                 </button>
                                             </>
                                         )}
-                                        <button
-                                            type="button"
-                                            role="menuitem"
-                                            onClick={() => {
-                                                setMenuOpen(false);
-                                                if (playlist.tracks.length > 0) {
-                                                    if (!shuffle) toggleShuffle();
-                                                    const rand = Math.floor(Math.random() * playlist.tracks.length);
-                                                    playTrack(playlist.tracks[rand], playlist.tracks);
-                                                }
-                                            }}
-                                            className="w-full px-4 py-2.5 text-sm text-white hover:bg-white/[0.06] flex items-center gap-3"
-                                        >
-                                            <Shuffle className="w-4 h-4 text-white/80" />
-                                            <span>Shuffle play</span>
-                                        </button>
                                         <button
                                             type="button"
                                             role="menuitem"
@@ -603,26 +602,26 @@ export default function Playlist() {
                                                     toast(`Added ${playlist.tracks.length} songs to queue`);
                                                 }
                                             }}
-                                            className="w-full px-4 py-2.5 text-sm text-white hover:bg-white/[0.06] flex items-center gap-3"
+                                            className="w-full px-4 py-2.5 text-sm text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center gap-3"
                                         >
-                                            <ListPlus className="w-4 h-4 text-white/80" />
-                                            <span>Add to queue</span>
+                                            <ListPlus className="w-4 h-4 text-[var(--apple-label-secondary)]" />
+                                            <span>Add to Queue</span>
                                         </button>
                                         <button
                                             type="button"
                                             role="menuitem"
                                             onClick={handleShare}
-                                            className="w-full px-4 py-2.5 text-sm text-white hover:bg-white/[0.06] flex items-center gap-3"
+                                            className="w-full px-4 py-2.5 text-sm text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center gap-3"
                                         >
-                                            <Share2 className="w-4 h-4 text-white/80" />
+                                            <Share2 className="w-4 h-4 text-[var(--apple-label-secondary)]" />
                                             <span>Share</span>
                                         </button>
-                                        <div className="px-4 py-2 hover:bg-white/[0.06]">
+                                        <div className="px-4 py-2 hover:bg-[var(--apple-hover)]">
                                             <DownloadMenu
                                                 tracks={playlist.tracks}
-                                                label="Download playlist"
-                                                className="text-sm text-white w-full"
-                                                iconClassName="w-4 h-4 text-white/80"
+                                                label="Download Playlist"
+                                                className="text-sm text-[var(--apple-label-primary)] w-full"
+                                                iconClassName="w-4 h-4 text-[var(--apple-label-secondary)]"
                                             />
                                         </div>
                                         {isUserPlaylist ? (
@@ -630,20 +629,20 @@ export default function Playlist() {
                                                 type="button"
                                                 role="menuitem"
                                                 onClick={handleDeleteCurrentPlaylist}
-                                                className="w-full px-4 py-2.5 text-sm text-[#ff4e45] hover:bg-white/[0.06] flex items-center gap-3 border-t border-white/10 mt-1 pt-2.5"
+                                                className="w-full px-4 py-2.5 text-sm text-[var(--apple-red)] hover:bg-[var(--apple-hover)] flex items-center gap-3 border-t border-[var(--apple-separator)] mt-1 pt-2.5"
                                             >
                                                 <Trash2 className="w-4 h-4" />
-                                                <span>Delete playlist</span>
+                                                <span>Delete Playlist</span>
                                             </button>
                                         ) : isInLibrary ? (
                                             <button
                                                 type="button"
                                                 role="menuitem"
                                                 onClick={() => void handleRemoveFromLibrary()}
-                                                className="w-full px-4 py-2.5 text-sm text-[#ff4e45] hover:bg-white/[0.06] flex items-center gap-3 border-t border-white/10 mt-1 pt-2.5"
+                                                className="w-full px-4 py-2.5 text-sm text-[var(--apple-red)] hover:bg-[var(--apple-hover)] flex items-center gap-3 border-t border-[var(--apple-separator)] mt-1 pt-2.5"
                                             >
                                                 <Trash2 className="w-4 h-4" />
-                                                <span>Remove from library</span>
+                                                <span>Remove from Library</span>
                                             </button>
                                         ) : null}
                                     </div>
@@ -655,24 +654,24 @@ export default function Playlist() {
                             <button
                                 type="button"
                                 onClick={() => setShowAddSongs(v => !v)}
-                                className="mt-5 h-9 px-5 rounded-full bg-white/10 hover:bg-white/20 text-sm font-medium text-white inline-flex items-center gap-2 transition"
+                                className="mt-4 h-9 px-5 rounded-full bg-[var(--apple-accent-soft)] text-[var(--apple-accent)] text-xs font-semibold inline-flex items-center gap-1.5 hover:brightness-105 transition"
                             >
                                 <Plus className="w-4 h-4" />
-                                <span>{showAddSongs ? 'Hide song search' : 'Add songs'}</span>
+                                <span>{showAddSongs ? 'Hide Song Search' : 'Add Songs'}</span>
                             </button>
                         )}
                     </aside>
 
                     {/* Right Scrollable Tracklist Column */}
-                    <div className="flex-1 min-w-0 w-full space-y-6">
+                    <div className="flex-1 min-w-0 w-full space-y-5">
                         {shouldShowAddPanel && (
-                            <section className="p-4 sm:p-5 rounded-[12px] bg-[#181818] border border-white/10 space-y-4">
+                            <section className="apple-group-card p-4 sm:p-5 space-y-4">
                                 <div className="flex items-center justify-between gap-3">
                                     <div>
-                                        <h2 className="text-base font-bold text-white">
-                                            Find songs to add
+                                        <h2 className="text-base font-bold text-[var(--apple-label-primary)]">
+                                            Find Songs to Add
                                         </h2>
-                                        <p className="text-xs text-white/60 mt-0.5">
+                                        <p className="text-xs text-[var(--apple-label-secondary)] mt-0.5">
                                             Search for tracks or artists to add directly to &ldquo;{playlist.title}&rdquo;.
                                         </p>
                                     </div>
@@ -680,7 +679,7 @@ export default function Playlist() {
                                         <button
                                             type="button"
                                             onClick={() => setShowAddSongs(false)}
-                                            className="h-8 px-3 rounded-full text-xs text-white/70 hover:text-white hover:bg-white/10 transition"
+                                            className="h-8 px-3 rounded-full text-xs font-semibold text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                                         >
                                             Done
                                         </button>
@@ -689,19 +688,19 @@ export default function Playlist() {
 
                                 <form onSubmit={handleSearchToAdd} className="flex items-center gap-2">
                                     <div className="relative flex-1 min-w-0">
-                                        <Search className="w-4 h-4 text-white/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                        <Search className="w-4 h-4 text-[var(--apple-label-tertiary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                                         <input
                                             type="text"
                                             value={addQuery}
                                             onChange={(e) => setAddQuery(e.target.value)}
-                                            placeholder="Search songs or artists..."
-                                            className="w-full h-10 pl-10 pr-4 rounded-full bg-[#030303] border border-white/15 text-sm text-white placeholder-white/40 focus:outline-none focus:border-white/50"
+                                            placeholder="Search songs or artists…"
+                                            className="w-full h-10 pl-10 pr-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-sm text-[var(--apple-label-primary)] placeholder-[var(--apple-label-tertiary)] focus:outline-none focus:border-[var(--apple-accent)]"
                                         />
                                     </div>
                                     <button
                                         type="submit"
                                         disabled={!addQuery.trim() || searchingTracks}
-                                        className="h-10 px-5 rounded-full bg-white text-[#030303] text-sm font-medium hover:bg-white/90 disabled:opacity-40 flex-shrink-0 transition"
+                                        className="apple-btn-primary h-10 px-5 text-sm disabled:opacity-40 flex-shrink-0"
                                     >
                                         {searchingTracks ? 'Searching…' : 'Search'}
                                     </button>
@@ -716,19 +715,19 @@ export default function Playlist() {
                                             return (
                                                 <div
                                                     key={`add-res-${candidate.id}`}
-                                                    className="flex items-center justify-between gap-3 p-2 rounded-[8px] hover:bg-white/[0.06] transition"
+                                                    className="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-[var(--apple-hover)] transition"
                                                 >
                                                     <div className="flex items-center gap-3 min-w-0 flex-1">
                                                         <CoverImage
                                                             src={candidate.cover_url}
                                                             alt={candidate.title}
-                                                            className="w-10 h-10 rounded-[4px] object-cover flex-shrink-0"
+                                                            className="w-10 h-10 rounded-lg object-cover flex-shrink-0"
                                                         />
                                                         <div className="min-w-0 flex-1">
-                                                            <p className="text-sm font-medium text-white truncate">
+                                                            <p className="text-sm font-medium text-[var(--apple-label-primary)] truncate">
                                                                 {candidate.title}
                                                             </p>
-                                                            <p className="text-xs text-white/60 truncate">
+                                                            <p className="text-xs text-[var(--apple-label-secondary)] truncate">
                                                                 {candidate.artist}
                                                             </p>
                                                         </div>
@@ -737,10 +736,10 @@ export default function Playlist() {
                                                         type="button"
                                                         disabled={alreadyAdded}
                                                         onClick={() => handleAddSearchedTrack(candidate)}
-                                                        className={`h-8 px-3.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 flex-shrink-0 transition ${
+                                                        className={`h-8 px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 flex-shrink-0 transition ${
                                                             alreadyAdded
-                                                                ? 'bg-white/10 text-white/70 cursor-default'
-                                                                : 'bg-white text-[#030303] hover:bg-white/90'
+                                                                ? 'bg-[var(--apple-bg-tertiary)] text-[var(--apple-label-tertiary)] cursor-default'
+                                                                : 'bg-[var(--apple-accent-btn-bg)] text-[var(--apple-accent-btn-text)] hover:brightness-105'
                                                         }`}
                                                     >
                                                         {alreadyAdded ? (
@@ -763,27 +762,24 @@ export default function Playlist() {
                             </section>
                         )}
 
-                        <div className="space-y-1">
-                            {loadingTracks && playlist.tracks.length === 0 ? (
-                                <div className="space-y-2">
-                                    {[1, 2, 3, 4, 5].map(i => (
-                                        <Skeleton key={i} className="h-14 w-full rounded-[6px]" />
-                                    ))}
+                        {loadingTracks && playlist.tracks.length === 0 ? (
+                            <div className="apple-group-card p-3 space-y-2">
+                                {[1, 2, 3, 4, 5].map(i => (
+                                    <Skeleton key={i} className="h-14 w-full rounded-xl" />
+                                ))}
+                            </div>
+                        ) : playlist.tracks.length === 0 ? (
+                            !isUserPlaylist && (
+                                <div className="apple-group-card p-10 text-center space-y-3">
+                                    <p className="text-sm text-[var(--apple-label-secondary)]">This playlist has no tracks yet.</p>
+                                    <Link to="/search" className="apple-btn-primary h-9 px-5 text-sm inline-flex">
+                                        Find Tracks to Add
+                                    </Link>
                                 </div>
-                            ) : playlist.tracks.length === 0 ? (
-                                !isUserPlaylist && (
-                                    <div className="p-10 text-center bg-[#181818] border border-white/10 rounded-[8px] space-y-3">
-                                        <p className="text-sm text-white/70">This playlist has no tracks yet.</p>
-                                        <Link
-                                            to="/search"
-                                            className="inline-flex items-center justify-center h-9 px-5 rounded-full bg-white text-[#030303] text-sm font-medium hover:bg-white/90 transition"
-                                        >
-                                            Find tracks to add
-                                        </Link>
-                                    </div>
-                                )
-                            ) : (
-                                playlist.tracks.map((track, idx) => (
+                            )
+                        ) : (
+                            <div className="apple-group-card p-1.5 overflow-hidden">
+                                {playlist.tracks.map((track, idx) => (
                                     <TrackRow
                                         key={`${track.id}-${idx}`}
                                         track={track}
@@ -791,9 +787,9 @@ export default function Playlist() {
                                         queue={playlist.tracks}
                                         onRemoveFromPlaylist={isUserPlaylist ? handleRemoveTrack : undefined}
                                     />
-                                ))
-                            )}
-                        </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -802,7 +798,7 @@ export default function Playlist() {
                     seed={seedForRecs}
                     seedType="playlist"
                     limit={10}
-                    title="You might also like"
+                    title="You Might Also Like"
                     showTracks={true}
                     showAlbums={true}
                     showPlaylists={true}

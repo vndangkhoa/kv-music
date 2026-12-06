@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, Compass, TrendingUp, Library, Plus, Play, Pin, Trash2 } from 'lucide-react';
+import { Home, Compass, TrendingUp, Library, Plus, Play, Pin, Trash2, X, Search } from 'lucide-react';
 import { useLibraryStore } from '../stores/libraryStore';
 import { usePlayerStore } from '../stores/playerStore';
 import { libraryService } from '../services/library';
@@ -9,8 +9,12 @@ import { Playlist } from '../types';
 import { toast } from '../stores/toastStore';
 import CreatePlaylistModal from './CreatePlaylistModal';
 import ConfirmDialog from './ConfirmDialog';
+import Logo from './Logo';
 
 export interface YtmGuideSidebarProps {
+  mode?: 'docked' | 'drawer';
+  open?: boolean;
+  onClose?: () => void;
   collapsed?: boolean;
   onCreatePlaylist?: () => void;
 }
@@ -20,6 +24,7 @@ const GUIDE_LINKS = [
   { to: '/feed', label: 'Explore', icon: Compass, match: (p: string) => p === '/feed' || p === '/explore' },
   { to: '/charts', label: 'Charts', icon: TrendingUp, match: (p: string) => p === '/charts' },
   { to: '/library', label: 'Library', icon: Library, match: (p: string) => p === '/library' },
+  { to: '/search', label: 'Search', icon: Search, match: (p: string) => p === '/search' },
 ] as const;
 
 function isViewingPlaylist(pathname: string, playlistId: string): boolean {
@@ -32,7 +37,13 @@ function isViewingPlaylist(pathname: string, playlistId: string): boolean {
   }
 }
 
-export function YtmGuideSidebar({ collapsed = false, onCreatePlaylist }: YtmGuideSidebarProps) {
+export function YtmGuideSidebar({
+  mode = 'docked',
+  open = true,
+  onClose,
+  collapsed = false,
+  onCreatePlaylist,
+}: YtmGuideSidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const userPlaylists = useLibraryStore(s => s.userPlaylists);
@@ -46,10 +57,20 @@ export function YtmGuideSidebar({ collapsed = false, onCreatePlaylist }: YtmGuid
   const [confirmDelete, setConfirmDelete] = useState<Playlist | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  useEffect(() => {
+    if (mode !== 'drawer' || !open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mode, open, onClose]);
+
   const handleCreatePlaylist = async (name: string, description?: string) => {
     try {
       const created = await createPlaylist(name, description);
       toast(`Created playlist "${created.title}"`);
+      onClose?.();
       navigate(`/playlist/${encodeURIComponent(created.id)}`);
     } catch (err) {
       toast('Could not create playlist');
@@ -71,6 +92,7 @@ export function YtmGuideSidebar({ collapsed = false, onCreatePlaylist }: YtmGuid
     } catch {
       /* fallback to navigating to playlist */
     }
+    onClose?.();
     navigate(`/playlist/${encodeURIComponent(pl.id)}`);
   };
 
@@ -109,157 +131,208 @@ export function YtmGuideSidebar({ collapsed = false, onCreatePlaylist }: YtmGuid
     }
   };
 
-  return (
-    <>
-      <aside
-        aria-label="Primary navigation"
-        className={`h-full bg-[#030303] border-r border-white/10 flex flex-col flex-shrink-0 select-none transition-[width] duration-200 ${
-          collapsed ? 'w-[72px]' : 'w-[240px]'
-        } ${hasPlayerBar ? 'pb-[76px]' : 'pb-4'}`}
-      >
-        {/* Primary Links */}
-        <nav className={collapsed ? 'px-1.5 pt-2 space-y-1' : 'px-2 pt-2 space-y-0.5'}>
+  if (mode === 'docked' && collapsed) {
+    return null;
+  }
+
+  const sidebarContent = (
+    <aside
+      aria-label="Primary navigation"
+      className={
+        mode === 'drawer'
+          ? 'h-full w-[290px] max-w-[85vw] apple-glass-dense rounded-r-3xl flex flex-col select-none pt-[max(12px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]'
+          : `h-full w-[248px] apple-glass rounded-2xl flex flex-col flex-shrink-0 select-none ${
+              hasPlayerBar ? 'pb-3' : 'pb-3'
+            }`
+      }
+    >
+      {mode === 'drawer' && (
+        <div className="px-4 pb-3 pt-1 flex items-center justify-between border-b border-[var(--apple-separator)]">
+          <Link
+            to="/"
+            onClick={() => onClose?.()}
+            className="flex items-center"
+            aria-label="KV Music Home"
+          >
+            <Logo size={28} showBadge={false} showSubtitle={false} />
+          </Link>
+          <button
+            type="button"
+            onClick={() => onClose?.()}
+            aria-label="Close navigation drawer"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      )}
+
+      {/* Primary Section (Level 1) */}
+      <div className="px-3 pt-3">
+        <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--apple-label-tertiary)]">
+          Browse
+        </p>
+        <nav className="space-y-0.5">
           {GUIDE_LINKS.map(({ to, label, icon: Icon, match }) => {
             const active = match(location.pathname);
-
-            if (collapsed) {
-              return (
-                <Link
-                  key={to}
-                  to={to}
-                  aria-current={active ? 'page' : undefined}
-                  title={label}
-                  className={`flex flex-col items-center justify-center py-3 px-1 rounded-[8px] gap-1 transition-colors ${
-                    active ? 'bg-white/10 text-white' : 'text-white/75 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <Icon className="w-6 h-6" strokeWidth={active ? 2.2 : 1.75} />
-                  <span className="text-[10px] leading-3 font-normal truncate w-full text-center">
-                    {label}
-                  </span>
-                </Link>
-              );
-            }
-
             return (
               <Link
                 key={to}
                 to={to}
+                onClick={() => {
+                  if (mode === 'drawer') onClose?.();
+                }}
                 aria-current={active ? 'page' : undefined}
-                className={`h-12 px-4 rounded-[8px] flex items-center gap-5 text-[15px] transition-colors ${
+                className={`h-11 px-3 rounded-xl flex items-center gap-3 text-[14px] transition-colors ${
                   active
-                    ? 'bg-white/10 text-white font-medium'
-                    : 'text-white/75 hover:text-white hover:bg-white/10 font-normal'
+                    ? 'bg-[var(--apple-accent-soft)] text-[var(--apple-accent)] font-semibold'
+                    : 'text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] font-medium'
                 }`}
               >
-                <Icon className="w-6 h-6 flex-shrink-0" strokeWidth={active ? 2.2 : 1.75} />
+                <Icon className="w-[19px] h-[19px] flex-shrink-0" strokeWidth={active ? 2.3 : 1.8} />
                 <span className="truncate">{label}</span>
               </Link>
             );
           })}
         </nav>
+      </div>
 
-        {/* Secondary Section: Divider, + New playlist & User Playlists */}
-        {!collapsed && (
-          <>
-            <div className="h-px bg-white/10 mx-6 my-3 flex-shrink-0" />
+      <div className="h-px bg-[var(--apple-separator)] mx-4 my-3 flex-shrink-0" />
 
-            <div className="px-4 mb-3 flex-shrink-0">
-              <button
-                type="button"
+      {/* Playlists Section (Level 2) */}
+      <div className="px-4 mb-2.5 flex items-center justify-between gap-2 flex-shrink-0">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--apple-label-tertiary)]">
+          Playlists
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            if (onCreatePlaylist) onCreatePlaylist();
+            else setIsCreateModalOpen(true);
+          }}
+          className="h-8 px-3 rounded-full bg-[var(--apple-accent-soft)] hover:bg-[var(--apple-accent)] text-[var(--apple-accent)] hover:text-white text-[12px] font-semibold inline-flex items-center gap-1 transition"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>New</span>
+        </button>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto ytm-scroller px-3 pb-2 space-y-0.5">
+        {/* Pinned Liked Music */}
+        <div
+          className={`group relative flex items-center justify-between gap-2 min-h-[52px] px-3 rounded-xl transition-colors ${
+            location.pathname === '/collection/tracks'
+              ? 'bg-[var(--apple-accent-soft)]'
+              : 'hover:bg-[var(--apple-hover)]'
+          }`}
+        >
+          <Link
+            to="/collection/tracks"
+            onClick={() => {
+              if (mode === 'drawer') onClose?.();
+            }}
+            className="min-w-0 flex-1 py-1.5"
+          >
+            <p className="text-[14px] font-medium text-[var(--apple-label-primary)] truncate leading-tight">
+              Liked Music
+            </p>
+            <p className="text-[12px] text-[var(--apple-label-secondary)] truncate leading-tight mt-0.5 flex items-center gap-1">
+              <Pin className="w-3 h-3 flex-shrink-0 rotate-45 text-[var(--apple-accent)]" />
+              <span className="truncate">
+                Auto playlist{likedTracksData.length > 0 ? ` • ${likedTracksData.length}` : ''}
+              </span>
+            </p>
+          </Link>
+
+          {likedTracksData.length > 0 && (
+            <button
+              type="button"
+              onClick={() => playTrack(likedTracksData[0], likedTracksData)}
+              aria-label="Play Liked Music"
+              className="w-7 h-7 rounded-full bg-[var(--apple-accent-btn-bg)] text-[var(--apple-accent-btn-text)] flex items-center justify-center flex-shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:scale-105 transition shadow"
+            >
+              <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Saved User & Curated Playlists */}
+        {userPlaylists.map((pl) => {
+          const playlistHref = `/playlist/${encodeURIComponent(pl.id)}`;
+          const isActive = isViewingPlaylist(location.pathname, pl.id);
+          const isOwned = isUserOwnedPlaylist(pl);
+          const count = pl.tracks?.length || 0;
+          return (
+            <div
+              key={pl.id}
+              className={`group relative flex items-center justify-between gap-1.5 min-h-[52px] px-3 rounded-xl transition-colors ${
+                isActive ? 'bg-[var(--apple-accent-soft)]' : 'hover:bg-[var(--apple-hover)]'
+              }`}
+            >
+              <Link
+                to={playlistHref}
                 onClick={() => {
-                  if (onCreatePlaylist) onCreatePlaylist();
-                  else setIsCreateModalOpen(true);
+                  if (mode === 'drawer') onClose?.();
                 }}
-                className="w-full h-9 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-medium flex items-center justify-center gap-2 transition"
+                className="min-w-0 flex-1 py-1.5"
               >
-                <Plus className="w-5 h-5" />
-                <span>New playlist</span>
-              </button>
-            </div>
+                <p
+                  className={`text-[14px] font-medium truncate leading-tight ${
+                    isActive ? 'text-[var(--apple-accent)] font-semibold' : 'text-[var(--apple-label-primary)]'
+                  }`}
+                >
+                  {pl.title}
+                </p>
+                <p className="text-[12px] text-[var(--apple-label-secondary)] truncate leading-tight mt-0.5">
+                  {isOwned
+                    ? `Your playlist • ${count} ${count === 1 ? 'song' : 'songs'}`
+                    : 'Playlist • KV Music'}
+                </p>
+              </Link>
 
-            <div className="flex-1 min-h-0 overflow-y-auto ytm-scroller px-2 space-y-0.5">
-              {/* Pinned Liked Music */}
-              <div
-                className={`group relative flex items-center justify-between gap-2 h-14 px-4 rounded-[8px] transition-colors ${
-                  location.pathname === '/collection/tracks' ? 'bg-white/10' : 'hover:bg-white/10'
-                }`}
-              >
-                <Link to="/collection/tracks" className="min-w-0 flex-1 py-1">
-                  <p className="text-[14px] font-medium text-white truncate leading-[18px]">
-                    Liked Music
-                  </p>
-                  <p className="text-[12px] text-white/70 truncate leading-4 mt-0.5 flex items-center gap-1">
-                    <Pin className="w-3 h-3 flex-shrink-0 rotate-45 text-white/60" />
-                    <span className="truncate">
-                      Auto playlist{likedTracksData.length > 0 ? ` • ${likedTracksData.length}` : ''}
-                    </span>
-                  </p>
-                </Link>
-
-                {likedTracksData.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => playTrack(likedTracksData[0], likedTracksData)}
-                    aria-label="Play Liked Music"
-                    className="w-6 h-6 rounded-full bg-white text-[#030303] flex items-center justify-center flex-shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:scale-105 transition shadow"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                  </button>
-                )}
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void handlePlayPlaylist(pl)}
+                  aria-label={`Play ${pl.title}`}
+                  title={`Play ${pl.title}`}
+                  className="w-7 h-7 rounded-full bg-[var(--apple-accent-btn-bg)] text-[var(--apple-accent-btn-text)] flex items-center justify-center flex-shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:scale-105 transition shadow"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleRemovePlaylist(pl)}
+                  aria-label={isOwned ? `Delete ${pl.title}` : `Remove ${pl.title} from library`}
+                  title={isOwned ? 'Delete playlist' : 'Remove from library'}
+                  className="w-7 h-7 rounded-full text-[var(--apple-label-tertiary)] hover:text-[var(--apple-red)] hover:bg-[var(--apple-hover)] flex items-center justify-center flex-shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </div>
-
-              {/* Saved User & Curated Playlists */}
-              {userPlaylists.map((pl) => {
-                const playlistHref = `/playlist/${encodeURIComponent(pl.id)}`;
-                const isActive = isViewingPlaylist(location.pathname, pl.id);
-                const isOwned = isUserOwnedPlaylist(pl);
-                const count = pl.tracks?.length || 0;
-                return (
-                  <div
-                    key={pl.id}
-                    className={`group relative flex items-center justify-between gap-1.5 h-14 px-4 rounded-[8px] transition-colors ${
-                      isActive ? 'bg-white/10' : 'hover:bg-white/10'
-                    }`}
-                  >
-                    <Link to={playlistHref} className="min-w-0 flex-1 py-1">
-                      <p className="text-[14px] font-medium text-white truncate leading-[18px]">
-                        {pl.title}
-                      </p>
-                      <p className="text-[12px] text-white/70 truncate leading-4 mt-0.5">
-                        {isOwned
-                          ? `Your playlist • ${count} ${count === 1 ? 'song' : 'songs'}`
-                          : 'Playlist • KV Music'}
-                      </p>
-                    </Link>
-
-                    <div className="flex items-center gap-1 flex-shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => void handlePlayPlaylist(pl)}
-                        aria-label={`Play ${pl.title}`}
-                        title={`Play ${pl.title}`}
-                        className="w-6 h-6 rounded-full bg-white text-[#030303] flex items-center justify-center flex-shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:scale-105 transition shadow"
-                      >
-                        <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleRemovePlaylist(pl)}
-                        aria-label={isOwned ? `Delete ${pl.title}` : `Remove ${pl.title} from library`}
-                        title={isOwned ? 'Delete playlist' : 'Remove from library'}
-                        className="w-6 h-6 rounded-full text-white/60 hover:text-[#ff4e45] hover:bg-white/10 flex items-center justify-center flex-shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
-          </>
-        )}
-      </aside>
+          );
+        })}
+      </div>
+    </aside>
+  );
+
+  return (
+    <>
+      {mode === 'drawer' ? (
+        open && (
+          <div className="fixed inset-0 z-[80] flex">
+            <div
+              className="fixed inset-0 bg-black/45 backdrop-blur-sm transition-opacity"
+              onClick={() => onClose?.()}
+              aria-hidden="true"
+            />
+            <div className="relative z-10 h-full animate-in">{sidebarContent}</div>
+          </div>
+        )
+      ) : (
+        sidebarContent
+      )}
 
       <CreatePlaylistModal
         isOpen={isCreateModalOpen}

@@ -28,14 +28,14 @@ interface GradientColor {
 }
 
 const AVATAR_COLORS: GradientColor[] = [
-  { from: '#ff5500', to: '#ff7a00' },
-  { from: '#00b894', to: '#0984e3' },
-  { from: '#ff6b6b', to: '#ee5a24' },
-  { from: '#a29bfe', to: '#6c5ce7' },
-  { from: '#fdcb6e', to: '#e17055' },
-  { from: '#74b9ff', to: '#0984e3' },
-  { from: '#fd79a8', to: '#e84393' },
-  { from: '#55efc4', to: '#00b894' },
+  { from: '#FF6422', to: '#D93E00' },
+  { from: '#1B7F37', to: '#0A84FF' },
+  { from: '#FF453A', to: '#C83800' },
+  { from: '#5E5CE6', to: '#BF5AF2' },
+  { from: '#FF9F0A', to: '#D93E00' },
+  { from: '#0A84FF', to: '#5E5CE6' },
+  { from: '#FF375F', to: '#BF5AF2' },
+  { from: '#30D158', to: '#007AFF' },
 ];
 
 const LoginModal: React.FC<LoginModalProps> = ({
@@ -129,53 +129,50 @@ const LoginModal: React.FC<LoginModalProps> = ({
   };
 
   const inputCls =
-    'w-full bg-[#121212] border border-white/15 rounded-xl px-4 py-2.5 text-white placeholder-neutral-500 text-sm focus:border-[#ff5500] focus:outline-none transition';
-  const labelCls = 'block text-xs font-bold text-neutral-300 mb-1.5';
+    'w-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] rounded-xl px-4 py-2.5 text-[var(--apple-label-primary)] placeholder-[var(--apple-label-tertiary)] text-sm focus:border-[var(--apple-accent)] focus:outline-none transition';
+  const labelCls = 'block text-xs font-semibold text-[var(--apple-label-secondary)] mb-1.5';
 
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
       {...({ closedby: 'any' } as any)}
-      className="m-auto w-[calc(100%-1.5rem)] max-w-md max-h-[90dvh] overflow-y-auto ytm-scroller rounded-2xl bg-[#181818] border border-white/10 text-white p-0 shadow-2xl"
+      className="m-auto w-[calc(100%-1.5rem)] max-w-md max-h-[90dvh] overflow-y-auto ytm-scroller rounded-3xl apple-glass-dense text-[var(--apple-label-primary)] p-0"
     >
       <div className="relative p-6 sm:p-8">
-        {/* Close Button */}
         <button
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close dialog"
-          className="absolute top-5 right-5 p-2 rounded-full text-neutral-400 hover:text-white hover:bg-white/10 transition"
+          className="absolute top-5 right-5 w-9 h-9 rounded-full bg-[var(--apple-bg-tertiary)] text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center justify-center transition"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        {/* Header */}
         <div className="text-center mb-6">
           <div className="inline-flex justify-center mb-3">
             <Logo />
           </div>
-          <h1 id={titleId} className="text-2xl font-extrabold text-white tracking-tight">
+          <h1 id={titleId} className="text-2xl font-bold text-[var(--apple-label-primary)] tracking-tight">
             Account &amp; Sync
           </h1>
-          <p className="text-neutral-400 text-xs mt-1">
+          <p className="text-[var(--apple-label-secondary)] text-xs mt-1">
             Sign in or register to save and sync your playlists across devices
           </p>
         </div>
 
-        {/* Tab Navigation */}
         <div
           role="tablist"
           aria-label="Account options"
-          className="grid grid-cols-3 gap-1 bg-[#121212] p-1 rounded-xl text-xs font-extrabold text-center mb-6 border border-white/5"
+          className="apple-segmented grid grid-cols-3 w-full mb-6"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'login'}
             onClick={() => handleTabChange('login')}
-            className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition ${
-              activeTab === 'login' ? 'bg-[#ff5500] text-white shadow' : 'text-neutral-400 hover:text-white'
+            className={`apple-segmented-item flex items-center justify-center gap-1.5 ${
+              activeTab === 'login' ? 'apple-segmented-item-active' : ''
             }`}
           >
             <LogIn className="w-3.5 h-3.5" />
@@ -186,20 +183,20 @@ const LoginModal: React.FC<LoginModalProps> = ({
             role="tab"
             aria-selected={activeTab === 'register'}
             onClick={() => handleTabChange('register')}
-            className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition ${
-              activeTab === 'register' ? 'bg-[#ff5500] text-white shadow' : 'text-neutral-400 hover:text-white'
+            className={`apple-segmented-item flex items-center justify-center gap-1.5 ${
+              activeTab === 'register' ? 'apple-segmented-item-active' : ''
             }`}
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>Create Account</span>
+            <span>Register</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'pair'}
             onClick={() => handleTabChange('pair')}
-            className={`py-2 rounded-lg flex items-center justify-center gap-1.5 transition ${
-              activeTab === 'pair' ? 'bg-[#ff5500] text-white shadow' : 'text-neutral-400 hover:text-white'
+            className={`apple-segmented-item flex items-center justify-center gap-1.5 ${
+              activeTab === 'pair' ? 'apple-segmented-item-active' : ''
             }`}
           >
             <QrCode className="w-3.5 h-3.5" />
@@ -207,18 +204,16 @@ const LoginModal: React.FC<LoginModalProps> = ({
           </button>
         </div>
 
-        {/* Error Notification Banner */}
         {error && (
           <div
             role="alert"
-            className="mb-4 flex items-center gap-2 px-4 py-2.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs font-semibold"
+            className="mb-4 flex items-center gap-2 px-4 py-2.5 bg-[var(--apple-red)]/10 border border-[var(--apple-red)]/25 rounded-xl text-[var(--apple-red)] text-xs font-semibold"
           >
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        {/* TAB 1: SIGN IN */}
         {activeTab === 'login' && (
           <form onSubmit={handleLoginSubmit} className="space-y-4">
             <div>
@@ -263,7 +258,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
                   onClick={() => setShowPassword(v => !v)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -273,18 +268,18 @@ const LoginModal: React.FC<LoginModalProps> = ({
             <button
               type="submit"
               disabled={loading || !email.trim() || !password}
-              className="w-full mt-2 bg-[#ff5500] hover:bg-[#ff7a00] text-white font-extrabold py-3 rounded-xl shadow-lg transition active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full h-11 mt-2 bg-[var(--apple-accent-btn-bg)] hover:brightness-105 text-[var(--apple-accent-btn-text)] font-semibold rounded-full shadow-md transition active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Sign In</span>
             </button>
 
-            <p className="text-center text-xs text-neutral-400 pt-1">
+            <p className="text-center text-xs text-[var(--apple-label-secondary)] pt-1">
               Don&apos;t have an account?{' '}
               <button
                 type="button"
                 onClick={() => handleTabChange('register')}
-                className="text-white font-semibold hover:underline"
+                className="text-[var(--apple-accent)] font-semibold hover:underline"
               >
                 Create one
               </button>
@@ -292,7 +287,6 @@ const LoginModal: React.FC<LoginModalProps> = ({
           </form>
         )}
 
-        {/* TAB 2: REGISTER */}
         {activeTab === 'register' && (
           <form onSubmit={handleRegisterSubmit} className="space-y-4">
             <div>
@@ -356,13 +350,13 @@ const LoginModal: React.FC<LoginModalProps> = ({
                   onClick={() => setShowPassword(v => !v)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 transition"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               {password.length > 0 && password.length < 6 && (
-                <p className="text-[11px] text-red-400 mt-1">
+                <p className="text-[11px] text-[var(--apple-red)] mt-1">
                   Password must be at least 6 characters
                 </p>
               )}
@@ -371,16 +365,16 @@ const LoginModal: React.FC<LoginModalProps> = ({
             <button
               type="submit"
               disabled={loading || !name.trim() || !email.trim() || password.length < 6}
-              className="w-full bg-[#ff5500] hover:bg-[#ff7a00] text-white font-extrabold py-3 rounded-xl shadow-lg transition active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full h-11 bg-[var(--apple-accent-btn-bg)] hover:brightness-105 text-[var(--apple-accent-btn-text)] font-semibold rounded-full shadow-md transition active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Create Account</span>
             </button>
 
-            <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-3">
+            <div className="pt-3 border-t border-[var(--apple-separator)] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div
-                  className="w-9 h-9 rounded-full text-white text-sm font-black flex items-center justify-center border border-white/20 flex-shrink-0"
+                  className="w-9 h-9 rounded-full text-white text-sm font-bold flex items-center justify-center border border-white/25 flex-shrink-0"
                   style={{
                     background: `linear-gradient(135deg, ${selectedColor.from}, ${selectedColor.to})`,
                   }}
@@ -388,7 +382,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
                 >
                   {displayLetter}
                 </div>
-                <span className="text-xs font-bold text-neutral-400">Avatar Accent</span>
+                <span className="text-xs font-semibold text-[var(--apple-label-secondary)]">Avatar Color</span>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap justify-end">
                 {AVATAR_COLORS.map((color, idx) => (
@@ -401,7 +395,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
                     className="w-6 h-6 rounded-full border-2 transition transform active:scale-95"
                     style={{
                       background: `linear-gradient(135deg, ${color.from}, ${color.to})`,
-                      borderColor: selectedColorIndex === idx ? '#ffffff' : 'transparent',
+                      borderColor: selectedColorIndex === idx ? 'var(--apple-label-primary)' : 'transparent',
                       transform: selectedColorIndex === idx ? 'scale(1.12)' : 'scale(1)',
                     }}
                   />
@@ -409,12 +403,12 @@ const LoginModal: React.FC<LoginModalProps> = ({
               </div>
             </div>
 
-            <p className="text-center text-xs text-neutral-400">
+            <p className="text-center text-xs text-[var(--apple-label-secondary)]">
               Already have an account?{' '}
               <button
                 type="button"
                 onClick={() => handleTabChange('login')}
-                className="text-white font-semibold hover:underline"
+                className="text-[var(--apple-accent)] font-semibold hover:underline"
               >
                 Sign in
               </button>
@@ -422,36 +416,35 @@ const LoginModal: React.FC<LoginModalProps> = ({
           </form>
         )}
 
-        {/* TAB 3: DEVICE PAIR CODE SYNC */}
         {activeTab === 'pair' && (
           <div className="space-y-5">
             {currentUser?.pairCode && (
-              <div className="p-4 bg-[#121212] border border-white/10 rounded-xl text-center">
-                <p className="text-[11px] text-neutral-400 font-bold uppercase tracking-wider mb-1">
+              <div className="p-4 bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] rounded-2xl text-center">
+                <p className="text-[11px] text-[var(--apple-label-secondary)] font-semibold uppercase tracking-wider mb-1">
                   Your Device Pair Code
                 </p>
                 <div className="flex items-center justify-center gap-2">
-                  <span className="text-2xl font-black tracking-widest text-[#ff5500]">
+                  <span className="text-2xl font-bold font-mono tracking-widest text-[var(--apple-accent)]">
                     {currentUser.pairCode}
                   </span>
                   <button
                     type="button"
                     onClick={copyCurrentPairCode}
-                    className="p-1.5 rounded-lg bg-white/5 text-[#ff5500] hover:bg-white/10 transition"
+                    className="p-1.5 rounded-lg bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)] text-[var(--apple-accent)] hover:bg-[var(--apple-hover)] transition"
                     aria-label="Copy pair code"
                     title="Copy code"
                   >
-                    {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+                    {copied ? <Check className="w-4 h-4 text-[var(--apple-green)]" /> : <Copy className="w-4 h-4" />}
                   </button>
                 </div>
-                <p className="text-[10px] text-neutral-400 mt-1">
-                  Enter this code on another device to pair!
+                <p className="text-[11px] text-[var(--apple-label-secondary)] mt-1">
+                  Enter this code on another device to pair.
                 </p>
               </div>
             )}
 
             <form onSubmit={handlePairSubmit} className="space-y-3">
-              <label htmlFor="auth-pair-code" className="block text-xs font-bold text-neutral-300">
+              <label htmlFor="auth-pair-code" className="block text-xs font-semibold text-[var(--apple-label-secondary)]">
                 Enter Pair Code From Other Device
               </label>
               <input
@@ -464,18 +457,18 @@ const LoginModal: React.FC<LoginModalProps> = ({
                 required
                 value={pairInput}
                 onChange={e => setPairInput(e.target.value)}
-                placeholder="KV-849201 or 849201"
-                className="w-full bg-[#121212] border border-white/15 rounded-xl px-4 py-3 text-center text-lg font-black tracking-widest text-[#ff5500] placeholder-neutral-500 uppercase focus:border-[#ff5500] focus:outline-none transition"
+                placeholder="KV-849201"
+                className="w-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] rounded-xl px-4 py-3 text-center text-lg font-mono font-bold tracking-widest text-[var(--apple-accent)] placeholder-[var(--apple-label-tertiary)] uppercase focus:border-[var(--apple-accent)] focus:outline-none transition"
               />
 
               {pairSuccess && (
-                <p className="text-xs text-green-400 text-center font-bold">Pair successful!</p>
+                <p className="text-xs text-[var(--apple-green)] text-center font-semibold">Pair successful!</p>
               )}
 
               <button
                 type="submit"
                 disabled={loading || !pairInput.trim()}
-                className="w-full bg-[#ff5500] hover:bg-[#ff7a00] text-white font-extrabold py-3 rounded-xl shadow-lg transition active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full h-11 bg-[var(--apple-accent-btn-bg)] hover:brightness-105 text-[var(--apple-accent-btn-text)] font-semibold rounded-full shadow-md transition active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Connect &amp; Sync Device</span>

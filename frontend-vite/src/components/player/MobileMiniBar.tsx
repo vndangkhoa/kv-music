@@ -34,36 +34,38 @@ export default function MobileMiniBar() {
   const playedFraction = duration > 0 ? Math.min(1, Math.max(0, progress / duration)) : 0;
 
   return (
-    <div className="fixed bottom-[calc(56px+env(safe-area-inset-bottom))] left-0 right-0 z-50 md:hidden select-none">
+    <div className="fixed bottom-[calc(76px+env(safe-area-inset-bottom,0px))] left-0 right-0 z-50 fold:hidden px-3 select-none">
       <motion.div
         {...swipe}
-        initial={{ y: 48, opacity: 0 }}
+        initial={{ y: 36, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.2 }}
         role="region"
         aria-label="Mini player"
-        className="relative h-16 bg-[#212121] border-t border-white/10 px-4 flex items-center gap-3 cursor-pointer touch-pan-y"
-        onClick={(e) => {
-          const target = e.target as HTMLElement;
-          if (target.closest('button')) return;
-          setIsFullScreenOpen(true);
-        }}
+        className="relative h-[60px] max-w-[520px] mx-auto apple-glass-dense rounded-2xl px-3 flex items-center gap-2 touch-pan-y overflow-hidden"
       >
-        <CoverImage
-          src={currentTrack.cover_url}
-          alt={currentTrack.title}
-          className="w-12 h-12 rounded-[4px] flex-shrink-0 object-cover bg-[#181818]"
-          fallbackText="♪"
-        />
+        <button
+          type="button"
+          onClick={() => setIsFullScreenOpen(true)}
+          aria-label="Expand now playing"
+          className="flex-1 min-w-0 h-full flex items-center gap-3 text-left active:opacity-80 transition"
+        >
+          <CoverImage
+            src={currentTrack.cover_url}
+            alt={currentTrack.title}
+            className="w-11 h-11 rounded-lg flex-shrink-0 object-cover bg-[var(--apple-bg-tertiary)]"
+            fallbackText="♪"
+          />
 
-        <div className="flex-1 min-w-0">
-          <p className="text-[14px] font-medium text-white truncate leading-[18px]">
-            {currentTrack.title}
-          </p>
-          <p className="text-[14px] text-white/70 truncate leading-[18px] mt-0.5">
-            {currentTrack.artist}
-          </p>
-        </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-[14px] font-semibold text-[var(--apple-label-primary)] truncate leading-tight">
+              {currentTrack.title}
+            </p>
+            <p className="text-[12px] text-[var(--apple-label-secondary)] truncate leading-tight mt-0.5">
+              {currentTrack.artist}
+            </p>
+          </div>
+        </button>
 
         <div className="flex items-center gap-1 flex-shrink-0">
           <button
@@ -73,15 +75,15 @@ export default function MobileMiniBar() {
               haptic(8);
               togglePlay();
             }}
-            className="w-11 h-11 rounded-full hover:bg-white/10 flex items-center justify-center text-white active:scale-95 transition"
+            className="w-11 h-11 rounded-full hover:bg-[var(--apple-hover)] flex items-center justify-center text-[var(--apple-label-primary)] active:scale-95 transition"
             aria-label={isPlaying ? 'Pause' : 'Play'}
           >
             {isBuffering ? (
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div className="w-5 h-5 border-2 border-[var(--apple-accent)] border-t-transparent rounded-full animate-spin" />
             ) : isPlaying ? (
-              <Pause className="w-6 h-6 fill-current" />
+              <Pause className="w-[22px] h-[22px] fill-current" />
             ) : (
-              <Play className="w-6 h-6 fill-current ml-0.5" />
+              <Play className="w-[22px] h-[22px] fill-current ml-0.5" />
             )}
           </button>
 
@@ -92,17 +94,17 @@ export default function MobileMiniBar() {
               haptic(8);
               nextTrack();
             }}
-            className="w-11 h-11 rounded-full hover:bg-white/10 flex items-center justify-center text-white active:scale-95 transition"
+            className="w-11 h-11 rounded-full hover:bg-[var(--apple-hover)] flex items-center justify-center text-[var(--apple-label-primary)] active:scale-95 transition"
             aria-label="Next track"
           >
-            <SkipForward className="w-6 h-6 fill-current" />
+            <SkipForward className="w-[22px] h-[22px] fill-current" />
           </button>
         </div>
 
-        {/* Bottom 2px progress track */}
-        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/15 pointer-events-none">
+        {/* Bottom hairline progress track */}
+        <div className="absolute bottom-0 left-3 right-3 h-[2.5px] rounded-full bg-[var(--apple-separator)] pointer-events-none overflow-hidden">
           <div
-            className="h-full bg-white transition-[width] duration-150 ease-linear"
+            className="h-full bg-[var(--apple-accent)] transition-[width] duration-150 ease-linear"
             style={{ width: `${playedFraction * 100}%` }}
           />
         </div>

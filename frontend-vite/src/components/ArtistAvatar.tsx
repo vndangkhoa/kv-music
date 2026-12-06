@@ -30,7 +30,7 @@ export default function ArtistAvatar({ artistName, className = "w-20 h-20 sm:w-2
 
     const initialPhoto = getExistingPhoto();
     const [photoUrl, setPhotoUrl] = useState<string | undefined>(
-        initialPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(artistName)}&background=ff5500&color=fff&size=128&rounded=true&bold=true`
+        initialPhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(artistName)}&background=D93E00&color=fff&size=128&rounded=true&bold=true`
     );
 
     useEffect(() => {
@@ -42,13 +42,11 @@ export default function ArtistAvatar({ artistName, className = "w-20 h-20 sm:w-2
             return;
         }
 
-        // Fetch official photo asynchronously if missing
         libraryService.getArtistInfo(artistName).then(info => {
             if (isMounted && info.photo && !info.isPlaceholder) {
                 setPhotoUrl(info.photo);
                 setArtistCoverUrl(artistName, info.photo);
             } else if (isMounted) {
-                // Fallback to top track artwork
                 libraryService.search(artistName).then(tracks => {
                     if (isMounted && tracks.length > 0 && tracks[0].cover_url) {
                         setPhotoUrl(tracks[0].cover_url);
@@ -74,7 +72,7 @@ export default function ArtistAvatar({ artistName, className = "w-20 h-20 sm:w-2
         <CoverImage
             src={photoUrl}
             alt={artistName}
-            className={`${className} object-cover border-2 border-white/10 group-hover:border-[#ff5500] transition shadow`}
+            className={`${className} object-cover border border-[var(--apple-separator)] group-hover:border-[var(--apple-accent)] transition shadow-sm`}
             fallbackText={artistName?.substring(0, 2).toUpperCase()}
             onClick={onClick}
         />

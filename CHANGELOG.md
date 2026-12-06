@@ -4,6 +4,14 @@ All notable changes to KV Music will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.3] / [Docker 1.0.0-38] - 2026-12-06
+
+### Changed
+- **Apple Human Interface Guidelines & Liquid Glass Web + PWA Redesign (`frontend-vite`)**:
+  - **Adaptive Layout Tiers (`useAdaptiveLayout`, `tailwind.config.js`, `AppLayout.tsx`, `Header.tsx`, `BottomNav.tsx`, `SoundCloudSidebar.tsx`)**: Tailored responsive breakpoints across Compact Mobile (`<600px` with floating capsule tab bar & detached search pill), Foldable (`600-899px` with compact header pill, slide-over Liquid Glass drawer & dual-screen hinge-safe layout), Tablet (`900-1199px`), and Desktop (`>=1200px` with collapsible sidebar, centered search bar, or inline top tabs).
+  - **System Light & Dark Appearances (`index.css`, `index.html`, `manifest.json`, `site.webmanifest`, `vite.config.ts`)**: Replaced dark-only hex palette with semantic Apple Light (`#F5F5F7`) & Dark (`#0A0A0C`) tokens, Flame Vermilion accents (`#C83800` / `#D93E00` / `#FF6422`), functional-only Liquid Glass materials, opaque `.apple-group-card` content surfaces, and full `prefers-reduced-transparency` / `prefers-contrast` / `prefers-reduced-motion` accessibility support.
+  - **Player Chrome & All 13 Views (`PlayerBar.tsx`, `MobileMiniBar.tsx`, `MobileFullPlayer.tsx`, `TrackRow.tsx`, `Discovery`, `Feed`, `ChartsSection`, `Library`, `Search`, `Profile`, `Playlist`, `Album`, `Artist`, `ArtistsPage`, `Collection`, `Section`, `Track`, modals & sheets)**: Redesigned floating player dock, Two-Pane Watch overlay, native SF Pro typography, split-view Collection/Album/Playlist headers, segmented region filters, and updated PWA theme colors & shortcuts.
+
 ## [Android 1.3.2] - 2026-12-05
 
 ### Changed

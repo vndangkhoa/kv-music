@@ -5,6 +5,7 @@ import { useAuthStore } from '../stores/authStore';
 import Logo from './Logo';
 import { safeStorage } from '../utils/safeStorage';
 import { checkForUpdates, type UpdateCheckResult } from '../services/update';
+import { toast } from '../stores/toastStore';
 
 interface CookieStatus {
     has_cookies: boolean;
@@ -57,7 +58,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 }
             }
         } catch {
-            // Ignore status fetch errors when offline
+            /* ignore */
         } finally {
             setIsLoadingCookieStatus(false);
         }
@@ -69,19 +70,26 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         }
     }, [isOpen]);
 
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [isOpen, onClose]);
+
     if (!isOpen) return null;
 
     const handleUpdateYtdlp = async () => {
         if (isUpdating) return;
         setIsUpdating(true);
         setUpdateLog('');
-
         try {
             const response = await fetch('/api/settings/update-ytdlp', { method: 'POST' });
             const data = await response.json();
-
             if (response.ok) {
-                setUpdateLog(data.output || 'Successfully updated core extractor!');
+                setUpdateLog(data.output || 'Successfully updated core extractor.');
             } else {
                 setUpdateLog(data.error || 'Update failed.');
             }
@@ -96,13 +104,11 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         if (isFetchingCookies) return;
         setIsFetchingCookies(true);
         setCookieLog('');
-
         try {
             const response = await fetch('/api/settings/fetch-cookies', { method: 'POST' });
             const data = await response.json();
-
             if (response.ok) {
-                setCookieLog(data.output || 'Successfully fetched new session cookies!');
+                setCookieLog(data.output || 'Successfully fetched new session cookies.');
                 await fetchCookieStatus();
             } else {
                 setCookieLog(data.error || 'Could not fetch new cookies.');
@@ -139,7 +145,6 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         }
         setIsSavingCookies(true);
         setCookieLog('');
-
         try {
             const response = await fetch('/api/settings/cookies', {
                 method: 'POST',
@@ -147,7 +152,6 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 body: JSON.stringify({ cookies: trimmed }),
             });
             const data = await response.json().catch(() => ({}));
-
             if (response.ok) {
                 const statusObj = data?.status && typeof data.status === 'object' ? data.status : data;
                 if (statusObj && typeof statusObj.has_cookies === 'boolean') {
@@ -160,7 +164,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 setCookieLog(
                     data.output ||
                     data.message ||
-                    `Saved ${count} cookies (${authLabel}) to /app/data/user_cookies.txt and cleared caches!`
+                    `Saved ${count} cookies (${authLabel}) to /app/data/user_cookies.txt and cleared caches.`
                 );
                 setCustomCookiesText('');
             } else {
@@ -177,11 +181,9 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         if (isClearingCookies) return;
         setIsClearingCookies(true);
         setCookieLog('');
-
         try {
             const response = await fetch('/api/settings/cookies', { method: 'DELETE' });
             const data = await response.json().catch(() => ({}));
-
             if (response.ok) {
                 const statusObj = data?.status && typeof data.status === 'object' ? data.status : data;
                 if (statusObj && typeof statusObj.has_cookies === 'boolean') {
@@ -206,11 +208,10 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         safeStorage.removeItem('nct_browse_cache_v1');
         safeStorage.removeItem('last_search_results');
         safeStorage.removeItem('initial_tracks_cache_v1');
-
         setTimeout(() => {
             setIsClearingCache(false);
-            alert("Cache cleared successfully! Data will refresh.");
-        }, 600);
+            toast('Application cache cleared');
+        }, 500);
     };
 
     const handleCopyPairCode = () => {
@@ -227,17 +228,17 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         if (!pairInput.trim()) return;
         const ok = await linkPairCode(pairInput.trim());
         if (ok) {
-            setPairMsg('✅ Device paired successfully!');
+            setPairMsg('Device paired successfully.');
             setPairInput('');
         } else {
-            setPairMsg('❌ Invalid Pair Code.');
+            setPairMsg('Invalid pair code.');
         }
     };
 
     const handleGeneratePairCode = async () => {
         const code = await generatePairCode();
         if (code) {
-            setPairMsg('✅ New pair code generated: ' + code);
+            setPairMsg(`New pair code generated: ${code}`);
         }
     };
 
@@ -252,78 +253,98 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-end md:items-center justify-center md:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Settings"
+            className="fixed inset-0 z-[100] flex items-end fold:items-center justify-center fold:p-4 bg-black/55 backdrop-blur-md animate-in"
+            onClick={onClose}
+        >
             <div
-                className="relative w-full max-w-2xl bg-[#181818] border border-white/10 md:rounded-2xl rounded-t-[28px] rounded-b-none overflow-hidden flex flex-col shadow-2xl text-white max-h-[90vh]"
+                className="relative w-full max-w-2xl apple-glass-dense fold:rounded-3xl rounded-t-[28px] rounded-b-none overflow-hidden flex flex-col text-[var(--apple-label-primary)] max-h-[90dvh]"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Mobile Drag Handle */}
-                <div className="flex justify-center md:hidden pt-3 pb-1">
-                    <div className="w-9 h-1.5 rounded-full bg-white/20" />
+                <div className="flex justify-center fold:hidden pt-3 pb-1">
+                    <div className="w-9 h-1 rounded-full bg-[var(--apple-separator-strong)]" />
                 </div>
 
                 {/* Top Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#121212]">
+                <div className="flex items-center justify-between px-5 fold:px-6 py-4 border-b border-[var(--apple-separator)]">
                     <div className="flex items-center gap-3">
-                        <Logo />
-                        <span className="text-xs font-bold text-neutral-400">| System Settings</span>
+                        <Logo size={28} showBadge={false} showSubtitle={false} />
+                        <span className="text-[13px] font-semibold text-[var(--apple-label-secondary)]">Settings</span>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="p-2 rounded-full text-neutral-400 hover:text-white hover:bg-white/10 transition"
+                        aria-label="Close settings"
+                        className="w-9 h-9 rounded-full bg-[var(--apple-bg-tertiary)] text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center justify-center transition"
                     >
-                        <X className="w-5 h-5" />
+                        <X className="w-4 h-4" />
                     </button>
                 </div>
 
                 {/* Body Content */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-6 no-scrollbar">
+                <div className="flex-1 overflow-y-auto ytm-scroller p-5 fold:p-6 space-y-5">
                     {/* SECTION 1: Audio Quality */}
-                    <section className="bg-[#121212] border border-white/10 rounded-xl p-4">
-                        <div className="flex items-center gap-2 mb-3">
-                            <Volume2 className="w-4 h-4 text-[#ff5500]" />
-                            <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Audio Playback Quality</h3>
+                    <section className="apple-group-card p-4 space-y-3">
+                        <div className="flex items-center gap-2">
+                            <Volume2 className="w-4 h-4 text-[var(--apple-accent)]" />
+                            <h3 className="text-[12px] font-bold text-[var(--apple-label-secondary)] uppercase tracking-wider">
+                                Audio Playback Quality
+                            </h3>
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             {[
                                 { id: 'auto', label: 'Auto Stream', desc: 'Adaptive quality' },
-                                { id: 'lossless', label: 'Lossless FLAC', desc: '320kbps High fidelity' },
+                                { id: 'lossless', label: 'Lossless FLAC', desc: '320 kbps Hi-Fi' },
                                 { id: 'high', label: 'High (256k)', desc: 'Optimal audio' },
                                 { id: 'standard', label: 'Standard', desc: 'Data saver' },
-                            ].map(q => (
-                                <button
-                                    key={q.id}
-                                    onClick={() => setQualityPreference(q.id as any)}
-                                    className={`p-3 rounded-xl border text-left transition ${
-                                        qualityPreference === q.id
-                                            ? 'bg-[#ff5500]/10 border-[#ff5500] text-white shadow'
-                                            : 'bg-[#181818] border-white/5 text-neutral-400 hover:text-white hover:border-white/20'
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold text-white">{q.label}</span>
-                                        {qualityPreference === q.id && <Check className="w-3.5 h-3.5 text-[#ff5500]" />}
-                                    </div>
-                                    <p className="text-[10px] text-neutral-400 mt-1">{q.desc}</p>
-                                </button>
-                            ))}
+                            ].map(q => {
+                                const selected = qualityPreference === q.id;
+                                return (
+                                    <button
+                                        key={q.id}
+                                        type="button"
+                                        onClick={() => setQualityPreference(q.id as any)}
+                                        className={`p-3 rounded-xl border text-left transition ${
+                                            selected
+                                                ? 'bg-[var(--apple-accent-soft)] border-[var(--apple-accent)] text-[var(--apple-label-primary)]'
+                                                : 'bg-[var(--apple-bg-tertiary)]/60 border-[var(--apple-separator)] text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)]'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between gap-1">
+                                            <span className="text-[13px] font-semibold text-[var(--apple-label-primary)] truncate">
+                                                {q.label}
+                                            </span>
+                                            {selected && <Check className="w-3.5 h-3.5 text-[var(--apple-accent)] flex-shrink-0" />}
+                                        </div>
+                                        <p className="text-[11px] text-[var(--apple-label-secondary)] mt-1">{q.desc}</p>
+                                    </button>
+                                );
+                            })}
                         </div>
                     </section>
 
                     {/* SECTION 2: Device Pair Code Sync */}
-                    <section className="bg-[#121212] border border-white/10 rounded-xl p-4">
-                        <div className="flex items-center gap-2 mb-3">
-                            <QrCode className="w-4 h-4 text-[#ff5500]" />
-                            <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">Device Sync Pair Code</h3>
+                    <section className="apple-group-card p-4 space-y-3">
+                        <div className="flex items-center gap-2">
+                            <QrCode className="w-4 h-4 text-[var(--apple-accent)]" />
+                            <h3 className="text-[12px] font-bold text-[var(--apple-label-secondary)] uppercase tracking-wider">
+                                Device Sync Pair Code
+                            </h3>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="bg-[#181818] p-4 rounded-xl border border-white/5 text-center flex flex-col items-center justify-center">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="bg-[var(--apple-bg-tertiary)]/55 p-4 rounded-xl border border-[var(--apple-separator)] text-center flex flex-col items-center justify-center">
                                 {currentUser ? (
                                     <>
-                                        <p className="text-[11px] text-neutral-400 font-bold mb-1">Your Device Pair Code</p>
+                                        <p className="text-[12px] text-[var(--apple-label-secondary)] font-medium mb-1">
+                                            Your Device Pair Code
+                                        </p>
                                         <div className="flex items-center gap-2 mb-2">
-                                            <span className="text-2xl font-black text-[#ff5500] tracking-widest">
+                                            <span className="text-2xl font-bold font-mono text-[var(--apple-accent)] tracking-widest">
                                                 {currentUser.pairCode || '------'}
                                             </span>
                                             {currentUser.pairCode && (
@@ -331,23 +352,23 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                                                     type="button"
                                                     onClick={handleCopyPairCode}
                                                     aria-label="Copy pair code"
-                                                    className="p-1.5 rounded-lg bg-white/5 text-[#ff5500] hover:bg-white/10 transition"
+                                                    className="p-1.5 rounded-lg bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)] text-[var(--apple-accent)] hover:bg-[var(--apple-hover)] transition"
                                                 >
-                                                    {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+                                                    {copied ? <Check className="w-4 h-4 text-[var(--apple-green)]" /> : <Copy className="w-4 h-4" />}
                                                 </button>
                                             )}
                                         </div>
                                         <button
                                             type="button"
                                             onClick={handleGeneratePairCode}
-                                            className="text-[11px] font-bold text-[#ff5500] hover:underline"
+                                            className="text-[12px] font-semibold text-[var(--apple-accent)] hover:underline"
                                         >
                                             Generate New Code
                                         </button>
                                     </>
                                 ) : (
                                     <>
-                                        <p className="text-xs font-semibold text-neutral-300 mb-2">
+                                        <p className="text-[13px] font-medium text-[var(--apple-label-secondary)] mb-2.5">
                                             Sign in to get a pair code
                                         </p>
                                         <button
@@ -356,27 +377,30 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                                                 onClose();
                                                 openAuthModal('login');
                                             }}
-                                            className="px-4 py-2 rounded-lg bg-[#ff5500] hover:bg-[#ff7a00] text-white text-xs font-bold transition"
+                                            className="h-9 px-4 rounded-full bg-[var(--apple-accent-btn-bg)] text-[var(--apple-accent-btn-text)] text-xs font-semibold hover:brightness-105 transition"
                                         >
-                                            Sign in / Create account
+                                            Sign In / Create Account
                                         </button>
                                     </>
                                 )}
                             </div>
 
-                            <form onSubmit={handleLinkPairCodeSubmit} className="bg-[#181818] p-4 rounded-xl border border-white/5 space-y-2">
-                                <label className="block text-[11px] font-bold text-neutral-300">Enter Code To Pair Device</label>
+                            <form onSubmit={handleLinkPairCodeSubmit} className="bg-[var(--apple-bg-tertiary)]/55 p-4 rounded-xl border border-[var(--apple-separator)] space-y-2.5">
+                                <label htmlFor="settings-pair-input" className="block text-[12px] font-semibold text-[var(--apple-label-secondary)]">
+                                    Enter Code to Pair Device
+                                </label>
                                 <input
+                                    id="settings-pair-input"
                                     type="text"
                                     value={pairInput}
                                     onChange={e => setPairInput(e.target.value)}
-                                    placeholder="EX: KV-849201"
-                                    className="w-full bg-[#121212] border border-white/10 rounded-lg px-3 py-2 text-center text-sm font-bold text-[#ff5500] placeholder-neutral-500 uppercase focus:border-[#ff5500] focus:outline-none"
+                                    placeholder="KV-849201"
+                                    className="w-full h-10 bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)] rounded-xl px-3 text-center text-sm font-mono font-bold text-[var(--apple-accent)] placeholder-[var(--apple-label-tertiary)] uppercase focus:border-[var(--apple-accent)] focus:outline-none"
                                 />
-                                {pairMsg && <p className="text-[11px] font-bold text-green-400">{pairMsg}</p>}
+                                {pairMsg && <p className="text-[12px] font-semibold text-[var(--apple-green)]">{pairMsg}</p>}
                                 <button
                                     type="submit"
-                                    className="w-full py-2 bg-[#ff5500] hover:bg-[#ff7a00] text-white font-bold text-xs rounded-lg transition"
+                                    className="w-full h-9 bg-[var(--apple-accent-btn-bg)] hover:brightness-105 text-[var(--apple-accent-btn-text)] font-semibold text-xs rounded-full transition"
                                 >
                                     Sync Now
                                 </button>
@@ -385,98 +409,104 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     </section>
 
                     {/* SECTION 3: System & Engine Maintenance */}
-                    <section className="bg-[#121212] border border-white/10 rounded-xl p-4 space-y-4">
+                    <section className="apple-group-card p-4 space-y-3.5">
                         <div className="flex items-center gap-2">
-                            <Cpu className="w-4 h-4 text-[#ff5500]" />
-                            <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">System & Storage Cache</h3>
+                            <Cpu className="w-4 h-4 text-[var(--apple-accent)]" />
+                            <h3 className="text-[12px] font-bold text-[var(--apple-label-secondary)] uppercase tracking-wider">
+                                System &amp; Storage Cache
+                            </h3>
                         </div>
 
-                        <div className="flex items-center justify-between p-3 bg-[#181818] border border-white/5 rounded-xl">
-                            <div>
-                                <h4 className="text-xs font-bold text-white">Clear Application Cache</h4>
-                                <p className="text-[10px] text-neutral-400">Clear temporary browsing cache to force fresh data refresh</p>
+                        <div className="flex items-center justify-between gap-3 p-3.5 bg-[var(--apple-bg-tertiary)]/55 border border-[var(--apple-separator)] rounded-xl">
+                            <div className="min-w-0">
+                                <h4 className="text-[13px] font-semibold text-[var(--apple-label-primary)]">Clear Application Cache</h4>
+                                <p className="text-[12px] text-[var(--apple-label-secondary)]">Clear temporary browsing cache to refresh content</p>
                             </div>
                             <button
+                                type="button"
                                 onClick={handleClearCache}
                                 disabled={isClearingCache}
-                                className="flex items-center gap-1.5 px-3 py-2 bg-red-500/10 text-red-400 border border-red-500/20 rounded-lg text-xs font-bold hover:bg-red-500/20 transition disabled:opacity-50"
+                                className="flex-shrink-0 flex items-center gap-1.5 h-9 px-3.5 bg-[var(--apple-red)]/10 text-[var(--apple-red)] border border-[var(--apple-red)]/25 rounded-full text-xs font-semibold hover:bg-[var(--apple-red)]/20 transition disabled:opacity-50"
                             >
                                 <Trash2 className="w-3.5 h-3.5" />
                                 <span>Clear Cache</span>
                             </button>
                         </div>
 
-                        <div className="p-3 bg-[#181818] border border-white/5 rounded-xl space-y-2">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <h4 className="text-xs font-bold text-white">Audio Extractor Engine (yt-dlp)</h4>
-                                    <p className="text-[10px] text-neutral-400">Update audio stream resolution core</p>
+                        <div className="p-3.5 bg-[var(--apple-bg-tertiary)]/55 border border-[var(--apple-separator)] rounded-xl space-y-2.5">
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h4 className="text-[13px] font-semibold text-[var(--apple-label-primary)]">Audio Extractor Engine (yt-dlp)</h4>
+                                    <p className="text-[12px] text-[var(--apple-label-secondary)]">Update audio stream resolution core</p>
                                 </div>
                                 <button
+                                    type="button"
                                     onClick={handleUpdateYtdlp}
                                     disabled={isUpdating}
-                                    className="flex items-center gap-1.5 px-3 py-2 bg-[#ff5500] hover:bg-[#ff7a00] text-white rounded-lg text-xs font-bold transition disabled:opacity-50"
+                                    className="flex-shrink-0 flex items-center gap-1.5 h-9 px-3.5 bg-[var(--apple-accent-btn-bg)] hover:brightness-105 text-[var(--apple-accent-btn-text)] rounded-full text-xs font-semibold transition disabled:opacity-50"
                                 >
                                     <RefreshCcw className={`w-3.5 h-3.5 ${isUpdating ? 'animate-spin' : ''}`} />
-                                    <span>{isUpdating ? 'Updating...' : 'Check Update'}</span>
+                                    <span>{isUpdating ? 'Updating…' : 'Check Update'}</span>
                                 </button>
                             </div>
                             {updateLog && (
-                                <pre className="p-2.5 bg-black/60 rounded-lg text-[10px] text-[#ff7a00] font-mono overflow-x-auto max-h-24 no-scrollbar border border-white/5">
+                                <pre className="p-2.5 bg-[var(--apple-bg-secondary)] rounded-lg text-[11px] text-[var(--apple-accent)] font-mono overflow-x-auto max-h-24 no-scrollbar border border-[var(--apple-separator)]">
                                     {updateLog}
                                 </pre>
                             )}
                         </div>
 
-                        <div className="p-3 bg-[#181818] border border-white/5 rounded-xl space-y-3">
-                            <div className="flex items-center justify-between gap-2">
-                                <div>
-                                    <h4 className="text-xs font-bold text-white">YouTube Session & Cookie Rotator</h4>
-                                    <p className="text-[10px] text-neutral-400">Rotate anonymous session tokens or import logged-in cookies to bypass YouTube bot checks</p>
+                        <div className="p-3.5 bg-[var(--apple-bg-tertiary)]/55 border border-[var(--apple-separator)] rounded-xl space-y-3">
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h4 className="text-[13px] font-semibold text-[var(--apple-label-primary)]">YouTube Session &amp; Cookie Rotator</h4>
+                                    <p className="text-[12px] text-[var(--apple-label-secondary)]">
+                                        Rotate anonymous session tokens or import logged-in cookies
+                                    </p>
                                 </div>
                                 <button
+                                    type="button"
                                     onClick={handleFetchCookies}
                                     disabled={isFetchingCookies}
-                                    className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 bg-[#ff5500] hover:bg-[#ff7a00] text-white rounded-lg text-xs font-bold transition disabled:opacity-50"
+                                    className="flex-shrink-0 flex items-center gap-1.5 h-9 px-3.5 bg-[var(--apple-accent-btn-bg)] hover:brightness-105 text-[var(--apple-accent-btn-text)] rounded-full text-xs font-semibold transition disabled:opacity-50"
                                 >
                                     <Cookie className={`w-3.5 h-3.5 ${isFetchingCookies ? 'animate-spin' : ''}`} />
-                                    <span>{isFetchingCookies ? 'Fetching...' : 'Fetch Cookies'}</span>
+                                    <span>{isFetchingCookies ? 'Fetching…' : 'Fetch Cookies'}</span>
                                 </button>
                             </div>
 
-                            {/* Live Cookie & IPv6 Diagnostic Summary */}
-                            <div className="p-2.5 bg-black/50 border border-white/5 rounded-lg space-y-1.5">
+                            <div className="p-2.5 bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)] rounded-lg space-y-1.5">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     {cookieStatus == null ? (
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-neutral-400 border border-white/10">
-                                            {isLoadingCookieStatus ? 'Checking cookie status...' : 'Cookie status unavailable'}
+                                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--apple-bg-tertiary)] text-[var(--apple-label-secondary)]">
+                                            {isLoadingCookieStatus ? 'Checking cookie status…' : 'Cookie status unavailable'}
                                         </span>
                                     ) : cookieStatus.has_cookies && cookieStatus.is_authenticated ? (
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-500/15 text-green-400 border border-green-500/30">
+                                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--apple-green)]/15 text-[var(--apple-green)]">
                                             ● Logged-in (Authenticated)
                                         </span>
                                     ) : cookieStatus.has_cookies ? (
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--apple-accent-soft)] text-[var(--apple-accent)]">
                                             ● Anonymous Session
                                         </span>
                                     ) : (
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-500/30">
+                                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--apple-red)]/15 text-[var(--apple-red)]">
                                             ○ None (No Active Cookies)
                                         </span>
                                     )}
 
                                     {cookieStatus != null && (
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-neutral-300 border border-white/10">
+                                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--apple-bg-tertiary)] text-[var(--apple-label-secondary)]">
                                             {cookieStatus.cookie_count} {cookieStatus.cookie_count === 1 ? 'cookie' : 'cookies'} loaded
                                         </span>
                                     )}
 
                                     {cookieStatus?.ipv6_routable !== undefined && (
                                         <span
-                                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                                                 cookieStatus.ipv6_routable
-                                                    ? 'bg-green-500/15 text-green-400 border-green-500/30'
-                                                    : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                                                    ? 'bg-[var(--apple-green)]/15 text-[var(--apple-green)]'
+                                                    : 'bg-[var(--apple-accent-soft)] text-[var(--apple-accent)]'
                                             }`}
                                         >
                                             IPv6 Routable: {cookieStatus.ipv6_routable ? 'Yes' : 'No (IPv4 only)'}
@@ -484,25 +514,26 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                                     )}
 
                                     {cookieStatus?.user_cookies_rejected && (
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/15 text-red-400 border border-red-500/30">
+                                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--apple-red)]/15 text-[var(--apple-red)]">
                                             Previous cookies rejected by YouTube
                                         </span>
                                     )}
                                 </div>
                                 {cookieStatus?.active_path && (
-                                    <p className="text-[10px] text-neutral-500 font-mono truncate">
+                                    <p className="text-[11px] text-[var(--apple-label-tertiary)] font-mono truncate">
                                         Active source: {cookieStatus.active_path}
                                     </p>
                                 )}
                             </div>
 
-                            {/* Custom cookies.txt (Logged-In Session) Subsection */}
-                            <div className="pt-2 border-t border-white/5 space-y-2.5">
+                            <div className="pt-2 border-t border-[var(--apple-separator)] space-y-2.5">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
-                                        <h5 className="text-[11px] font-bold text-white">Custom cookies.txt (Logged-In Session)</h5>
-                                        <p className="text-[10px] text-neutral-400">
-                                            Upload or paste Netscape <code className="text-neutral-300">cookies.txt</code> to save directly to <code className="text-neutral-300">/app/data/user_cookies.txt</code> (no SSH needed)
+                                        <h5 className="text-[12px] font-semibold text-[var(--apple-label-primary)]">
+                                            Custom cookies.txt (Logged-In Session)
+                                        </h5>
+                                        <p className="text-[11px] text-[var(--apple-label-secondary)]">
+                                            Upload or paste Netscape <code>cookies.txt</code> to save to <code>/app/data/user_cookies.txt</code>
                                         </p>
                                     </div>
                                     <div>
@@ -516,9 +547,9 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                                         <button
                                             type="button"
                                             onClick={() => fileInputRef.current?.click()}
-                                            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white/5 hover:bg-white/10 text-neutral-200 border border-white/10 rounded-lg text-[11px] font-bold transition"
+                                            className="flex items-center gap-1.5 h-8 px-3 bg-[var(--apple-bg-secondary)] hover:bg-[var(--apple-hover)] text-[var(--apple-label-primary)] border border-[var(--apple-separator)] rounded-full text-[11px] font-semibold transition"
                                         >
-                                            <Upload className="w-3.5 h-3.5 text-[#ff5500]" />
+                                            <Upload className="w-3.5 h-3.5 text-[var(--apple-accent)]" />
                                             <span>Upload cookies.txt</span>
                                         </button>
                                     </div>
@@ -527,9 +558,9 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                                 <textarea
                                     value={customCookiesText}
                                     onChange={e => setCustomCookiesText(e.target.value)}
-                                    rows={4}
+                                    rows={3}
                                     placeholder="# Netscape HTTP Cookie File&#10;.youtube.com	TRUE	/	TRUE	1893456000	SID	..."
-                                    className="w-full bg-[#121212] border border-white/10 rounded-lg p-2.5 text-[11px] font-mono text-neutral-200 placeholder-neutral-600 focus:border-[#ff5500] focus:outline-none no-scrollbar"
+                                    className="w-full bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)] rounded-xl p-2.5 text-[11px] font-mono text-[var(--apple-label-primary)] placeholder-[var(--apple-label-tertiary)] focus:border-[var(--apple-accent)] focus:outline-none no-scrollbar"
                                 />
 
                                 <div className="flex flex-wrap items-center gap-2">
@@ -537,61 +568,66 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                                         type="button"
                                         onClick={handleSaveCustomCookies}
                                         disabled={isSavingCookies || !customCookiesText.trim()}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#ff5500] hover:bg-[#ff7a00] text-white rounded-lg text-xs font-bold transition disabled:opacity-50"
+                                        className="flex items-center gap-1.5 h-8 px-3.5 bg-[var(--apple-accent-btn-bg)] hover:brightness-105 text-[var(--apple-accent-btn-text)] rounded-full text-xs font-semibold transition disabled:opacity-50"
                                     >
                                         <Check className="w-3.5 h-3.5" />
-                                        <span>{isSavingCookies ? 'Saving...' : 'Save Cookies'}</span>
+                                        <span>{isSavingCookies ? 'Saving…' : 'Save Cookies'}</span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleClearCustomCookies}
                                         disabled={isClearingCookies}
-                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-lg text-xs font-bold hover:bg-red-500/20 transition disabled:opacity-50"
+                                        className="flex items-center gap-1.5 h-8 px-3.5 bg-[var(--apple-red)]/10 text-[var(--apple-red)] border border-[var(--apple-red)]/25 rounded-full text-xs font-semibold hover:bg-[var(--apple-red)]/20 transition disabled:opacity-50"
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
-                                        <span>{isClearingCookies ? 'Clearing...' : 'Clear Cookies'}</span>
+                                        <span>{isClearingCookies ? 'Clearing…' : 'Clear Cookies'}</span>
                                     </button>
                                 </div>
 
-                                <div className="p-2.5 bg-black/40 border border-white/5 rounded-lg text-[10px] text-neutral-400 space-y-1 leading-relaxed">
-                                    <p className="font-bold text-neutral-300">How to export a long-lived cookies.txt:</p>
+                                <div className="p-2.5 bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)] rounded-lg text-[11px] text-[var(--apple-label-secondary)] space-y-1 leading-relaxed">
+                                    <p className="font-semibold text-[var(--apple-label-primary)]">How to export a long-lived cookies.txt:</p>
                                     <ol className="list-decimal list-inside space-y-0.5">
-                                        <li>Open a new <strong>Incognito / Private</strong> window and log into <span className="text-neutral-300">youtube.com</span>.</li>
-                                        <li>Use the <strong>"Get cookies.txt LOCALLY"</strong> browser extension to export cookies in Netscape format.</li>
-                                        <li>Immediately <strong>close the Incognito window</strong> (do not log out) so your browser doesn&apos;t rotate the session tokens, then upload or paste the file above and click <strong>Save Cookies</strong>.</li>
+                                        <li>Open an <strong>Incognito / Private</strong> window and sign into <code>youtube.com</code>.</li>
+                                        <li>Use <strong>&quot;Get cookies.txt LOCALLY&quot;</strong> to export cookies in Netscape format.</li>
+                                        <li>Close the Incognito window without signing out, then upload or paste above and click <strong>Save Cookies</strong>.</li>
                                     </ol>
                                 </div>
                             </div>
 
                             {cookieLog && (
-                                <pre className="p-2.5 bg-black/60 rounded-lg text-[10px] text-[#ff7a00] font-mono overflow-x-auto max-h-24 no-scrollbar border border-white/5">
+                                <pre className="p-2.5 bg-[var(--apple-bg-secondary)] rounded-lg text-[11px] text-[var(--apple-accent)] font-mono overflow-x-auto max-h-24 no-scrollbar border border-[var(--apple-separator)]">
                                     {cookieLog}
                                 </pre>
                             )}
                         </div>
                     </section>
 
-                    {/* SECTION 4: App Updates (server build + changelog) */}
-                    <section className="bg-[#121212] border border-white/10 rounded-xl p-4 space-y-3">
+                    {/* SECTION 4: App Updates */}
+                    <section className="apple-group-card p-4 space-y-3">
                         <div className="flex items-center gap-2">
-                            <Package className="w-4 h-4 text-[#ff5500]" />
-                            <h3 className="text-xs font-extrabold text-white uppercase tracking-wider">App Updates</h3>
+                            <Package className="w-4 h-4 text-[var(--apple-accent)]" />
+                            <h3 className="text-[12px] font-bold text-[var(--apple-label-secondary)] uppercase tracking-wider">
+                                App Updates
+                            </h3>
                         </div>
 
-                        <div className="p-3 bg-[#181818] border border-white/5 rounded-xl space-y-2">
-                            <div className="flex items-center justify-between gap-2">
+                        <div className="p-3.5 bg-[var(--apple-bg-tertiary)]/55 border border-[var(--apple-separator)] rounded-xl space-y-2.5">
+                            <div className="flex items-center justify-between gap-3">
                                 <div className="min-w-0">
-                                    <h4 className="text-xs font-bold text-white">
-                                        Server build {appUpdate?.current ? (
-                                            <span className="font-mono text-[#ff5500]">{appUpdate.current}</span>
+                                    <h4 className="text-[13px] font-semibold text-[var(--apple-label-primary)]">
+                                        Server build{' '}
+                                        {appUpdate?.current ? (
+                                            <span className="font-mono text-[var(--apple-accent)]">{appUpdate.current}</span>
                                         ) : (
-                                            <span className="text-neutral-500">—</span>
+                                            <span className="text-[var(--apple-label-tertiary)]">—</span>
                                         )}
                                         {appUpdate?.latest && appUpdate.updateAvailable ? (
-                                            <span className="text-neutral-400"> → <span className="font-mono text-green-400">{appUpdate.latest}</span></span>
+                                            <span className="text-[var(--apple-label-secondary)]">
+                                                {' '}→ <span className="font-mono text-[var(--apple-green)]">{appUpdate.latest}</span>
+                                            </span>
                                         ) : null}
                                     </h4>
-                                    <p className="text-[10px] text-neutral-400">
+                                    <p className="text-[12px] text-[var(--apple-label-secondary)]">
                                         {appUpdate == null && 'Check whether a newer server build is available'}
                                         {appUpdate != null && appUpdate.updateAvailable === true && 'A newer build is available — update via Package Center'}
                                         {appUpdate != null && appUpdate.updateAvailable === false && 'Your server is up to date'}
@@ -600,12 +636,13 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                                     </p>
                                 </div>
                                 <button
+                                    type="button"
                                     onClick={handleCheckAppUpdate}
                                     disabled={isCheckingApp}
-                                    className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 bg-[#ff5500] hover:bg-[#ff7a00] text-white rounded-lg text-xs font-bold transition disabled:opacity-50"
+                                    className="flex-shrink-0 flex items-center gap-1.5 h-9 px-3.5 bg-[var(--apple-accent-btn-bg)] hover:brightness-105 text-[var(--apple-accent-btn-text)] rounded-full text-xs font-semibold transition disabled:opacity-50"
                                 >
                                     <RefreshCcw className={`w-3.5 h-3.5 ${isCheckingApp ? 'animate-spin' : ''}`} />
-                                    <span>{isCheckingApp ? 'Checking...' : 'Check for updates'}</span>
+                                    <span>{isCheckingApp ? 'Checking…' : 'Check Updates'}</span>
                                 </button>
                             </div>
 
@@ -614,26 +651,26 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                                     href={appUpdate.detailsUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="flex items-center justify-center gap-1.5 w-full py-2 bg-green-500/10 text-green-400 border border-green-500/20 rounded-lg text-xs font-bold hover:bg-green-500/20 transition"
+                                    className="flex items-center justify-center gap-1.5 w-full h-9 bg-[var(--apple-green)]/12 text-[var(--apple-green)] border border-[var(--apple-green)]/25 rounded-full text-xs font-semibold hover:bg-[var(--apple-green)]/20 transition"
                                 >
                                     <ExternalLink className="w-3.5 h-3.5" />
-                                    <span>Open Package Center page to update</span>
+                                    <span>Open Package Center to Update</span>
                                 </a>
                             )}
 
                             {appUpdate != null && appUpdate.whatsNew.length > 0 && (
-                                <div className="p-2.5 bg-black/60 rounded-lg border border-white/5 space-y-2 max-h-44 overflow-y-auto no-scrollbar">
-                                    <p className="text-[10px] font-extrabold text-neutral-300 uppercase tracking-wider">
+                                <div className="p-3 bg-[var(--apple-bg-secondary)] rounded-xl border border-[var(--apple-separator)] space-y-2 max-h-44 overflow-y-auto ytm-scroller">
+                                    <p className="text-[11px] font-bold text-[var(--apple-label-secondary)] uppercase tracking-wider">
                                         {appUpdate.updateAvailable === true ? "What's new" : 'Latest changes'}
                                     </p>
                                     {appUpdate.whatsNew.map(entry => (
                                         <div key={entry.version}>
-                                            <p className="text-[11px] font-bold text-[#ff5500] font-mono">
-                                                {entry.version} <span className="text-neutral-500 font-sans font-normal">· {entry.date}</span>
+                                            <p className="text-[12px] font-bold text-[var(--apple-accent)] font-mono">
+                                                {entry.version} <span className="text-[var(--apple-label-tertiary)] font-sans font-normal">· {entry.date}</span>
                                             </p>
                                             <ul className="mt-0.5 space-y-0.5">
                                                 {entry.highlights.map((h, i) => (
-                                                    <li key={i} className="text-[11px] text-neutral-300 leading-snug">• {h}</li>
+                                                    <li key={i} className="text-[12px] text-[var(--apple-label-secondary)] leading-snug">• {h}</li>
                                                 ))}
                                             </ul>
                                         </div>
@@ -645,9 +682,9 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 </div>
 
                 {/* Footer */}
-                <div className="p-4 border-t border-white/10 bg-[#121212] text-center">
-                    <p className="text-[11px] font-extrabold text-[#ff5500]">KV Music PRO • v1.2.11</p>
-                    <p className="text-[10px] text-neutral-400 mt-0.5">Hi-Res Audio &amp; Synced Lyrics Engine</p>
+                <div className="px-6 py-3.5 border-t border-[var(--apple-separator)] text-center">
+                    <p className="text-[12px] font-bold text-[var(--apple-accent)]">KV Music PRO • 1.3.3</p>
+                    <p className="text-[11px] text-[var(--apple-label-tertiary)] mt-0.5">Hi-Res Audio &amp; Synced Lyrics Engine</p>
                 </div>
             </div>
         </div>

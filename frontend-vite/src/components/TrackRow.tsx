@@ -12,6 +12,7 @@ import {
     ChevronRight,
     ChevronDown,
     Trash2,
+    Check,
 } from 'lucide-react';
 import { usePlayerStore } from '../stores/playerStore';
 import { prefetchTrack } from '../services/library';
@@ -94,7 +95,7 @@ export default function TrackRow({
 
     const handleLike = useCallback(async () => {
         await toggleLike(track);
-        toast(isLiked ? 'Removed from Liked music' : 'Saved to Liked music');
+        toast(isLiked ? 'Removed from Liked Music' : 'Saved to Liked Music');
         haptic(8);
     }, [track, toggleLike, isLiked]);
 
@@ -121,12 +122,12 @@ export default function TrackRow({
     const renderRankIndicator = () => {
         if (!rankDelta) return null;
         if (rankDelta === 'up') {
-            return <span className="text-[10px] leading-none text-[#2ba640]" aria-label="Rank up">▲</span>;
+            return <span className="text-[10px] leading-none text-[var(--apple-green)]" aria-label="Rank up">▲</span>;
         }
         if (rankDelta === 'down') {
-            return <span className="text-[10px] leading-none text-[#ff4e45]" aria-label="Rank down">▼</span>;
+            return <span className="text-[10px] leading-none text-[var(--apple-red)]" aria-label="Rank down">▼</span>;
         }
-        return <span className="text-[10px] leading-none text-[#909090]" aria-label="Unchanged">•</span>;
+        return <span className="text-[10px] leading-none text-[var(--apple-label-tertiary)]" aria-label="Unchanged">•</span>;
     };
 
     const rowInner = (
@@ -136,23 +137,23 @@ export default function TrackRow({
                 <div
                     className={`${
                         rankDelta ? 'w-11' : 'w-6'
-                    } flex-shrink-0 flex items-center justify-center gap-1.5 text-center text-sm font-medium text-white/70 tabular-nums`}
+                    } flex-shrink-0 flex items-center justify-center gap-1.5 text-center text-[13px] font-semibold text-[var(--apple-label-secondary)] tabular-nums`}
                 >
                     {isCurrent && isPlaying && hideCover ? (
                         <div className="flex items-end gap-[2px] h-3.5" aria-hidden="true">
-                            <div className="w-[2.5px] bg-white rounded-full animate-soundwave-1" />
-                            <div className="w-[2.5px] bg-white rounded-full animate-soundwave-2" />
-                            <div className="w-[2.5px] bg-white rounded-full animate-soundwave-3" />
+                            <div className="w-[2.5px] bg-[var(--apple-accent)] rounded-full animate-soundwave-1" />
+                            <div className="w-[2.5px] bg-[var(--apple-accent)] rounded-full animate-soundwave-2" />
+                            <div className="w-[2.5px] bg-[var(--apple-accent)] rounded-full animate-soundwave-3" />
                         </div>
                     ) : (
                         <>
                             {rankDelta && (
                                 <span className="group-hover:hidden flex items-center">{renderRankIndicator()}</span>
                             )}
-                            <span className="group-hover:hidden text-sm font-medium text-white/70 tabular-nums">
+                            <span className="group-hover:hidden text-[13px] font-semibold text-[var(--apple-label-secondary)] tabular-nums">
                                 {index + 1}
                             </span>
-                            <span className="hidden group-hover:flex items-center justify-center text-white">
+                            <span className="hidden group-hover:flex items-center justify-center text-[var(--apple-accent)]">
                                 {isCurrent && isPlaying ? (
                                     <Pause className="w-4 h-4 fill-current" />
                                 ) : (
@@ -164,9 +165,9 @@ export default function TrackRow({
                 </div>
             )}
 
-            {/* 48px Square Cover with Hover / Playing Overlay */}
+            {/* 48px Squircle Cover with Hover / Playing Overlay */}
             {!hideCover && (
-                <div className="relative w-12 h-12 rounded-[4px] overflow-hidden flex-shrink-0 bg-[#181818]">
+                <div className="relative w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)]">
                     <CoverImage
                         src={track.cover_url}
                         alt={track.title}
@@ -174,7 +175,7 @@ export default function TrackRow({
                         fallbackText="♪"
                     />
                     <div
-                        className={`absolute inset-0 bg-black/50 flex items-center justify-center transition-opacity ${
+                        className={`absolute inset-0 bg-black/45 flex items-center justify-center transition-opacity ${
                             isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                         }`}
                     >
@@ -197,13 +198,15 @@ export default function TrackRow({
             {/* Center Stacked Lockup */}
             <div className="min-w-0 flex-1">
                 <p
-                    className={`text-[14px] font-medium leading-[1.25] truncate ${
-                        isCurrent ? 'text-white font-semibold' : 'text-white'
+                    className={`text-[14px] fold:text-[15px] leading-tight truncate ${
+                        isCurrent
+                            ? 'text-[var(--apple-accent)] font-semibold'
+                            : 'text-[var(--apple-label-primary)] font-medium'
                     }`}
                 >
                     {track.title}
                 </p>
-                <div className="text-[14px] text-white/70 truncate leading-[1.3] mt-0.5 flex items-center gap-1">
+                <div className="text-[13px] text-[var(--apple-label-secondary)] truncate leading-tight mt-1 flex items-center gap-1">
                     {subtitleOverride ? (
                         <span className="truncate">{subtitleOverride}</span>
                     ) : (
@@ -212,7 +215,7 @@ export default function TrackRow({
                                 <Link
                                     to={`/artist/${encodeURIComponent(track.artist)}`}
                                     onClick={(e) => e.stopPropagation()}
-                                    className="hover:underline hover:text-white transition-colors truncate"
+                                    className="hover:underline hover:text-[var(--apple-label-primary)] transition-colors truncate"
                                 >
                                     {track.artist}
                                 </Link>
@@ -223,12 +226,12 @@ export default function TrackRow({
                                 <span className="truncate"> • {track.album}</span>
                             )}
                             {showStats && !compact && track.view_count != null && track.view_count > 0 && (
-                                <span className="hidden md:inline flex-shrink-0">
+                                <span className="hidden tablet:inline flex-shrink-0">
                                     {' '}• {formatCount(track.view_count)} plays
                                 </span>
                             )}
                             {repostedBy && (
-                                <span className="hidden sm:inline flex-shrink-0 text-white/50">
+                                <span className="hidden sm:inline flex-shrink-0 text-[var(--apple-label-tertiary)]">
                                     {' '}• {repostedBy}
                                 </span>
                             )}
@@ -250,11 +253,13 @@ export default function TrackRow({
                             e.stopPropagation();
                             handleLike();
                         }}
-                        className={`w-8 h-8 rounded-full flex items-center justify-center transition ${
-                            isLiked ? 'text-white hover:bg-white/10' : 'text-white/70 hover:text-white hover:bg-white/10'
+                        className={`w-9 h-9 rounded-full flex items-center justify-center transition ${
+                            isLiked
+                                ? 'text-[var(--apple-accent)] hover:bg-[var(--apple-hover)]'
+                                : 'text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)]'
                         }`}
                         aria-label={isLiked ? `Unlike ${track.title}` : `Like ${track.title}`}
-                        title={isLiked ? 'Remove from Liked music' : 'Like'}
+                        title={isLiked ? 'Remove from Liked Music' : 'Like'}
                     >
                         <ThumbsUp className="w-4 h-4" fill={isLiked ? 'currentColor' : 'none'} />
                     </button>
@@ -267,7 +272,7 @@ export default function TrackRow({
                                     e.stopPropagation();
                                     setOpenAddToPlaylist(true);
                                 }}
-                                className="w-8 h-8 rounded-full text-white/70 hover:text-white hover:bg-white/10 flex items-center justify-center transition opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                                className="w-9 h-9 rounded-full text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center justify-center transition opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
                                 aria-label={`Add ${track.title} to playlist`}
                                 title="Save to playlist"
                             >
@@ -280,7 +285,7 @@ export default function TrackRow({
                             >
                                 <DownloadMenu
                                     tracks={[track]}
-                                    className="w-8 h-8 rounded-full text-white/70 hover:text-white hover:bg-white/10 justify-center transition"
+                                    className="w-9 h-9 rounded-full text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] justify-center transition"
                                     iconClassName="w-4 h-4"
                                 />
                             </div>
@@ -291,7 +296,7 @@ export default function TrackRow({
                                     e.stopPropagation();
                                     handleShare();
                                 }}
-                                className="w-8 h-8 rounded-full text-white/70 hover:text-white hover:bg-white/10 flex items-center justify-center transition opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                                className="w-9 h-9 rounded-full text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center justify-center transition opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
                                 aria-label={`Share ${track.title}`}
                                 title="Share"
                             >
@@ -305,7 +310,7 @@ export default function TrackRow({
                                         e.stopPropagation();
                                         onRemoveFromPlaylist(track);
                                     }}
-                                    className="w-8 h-8 rounded-full text-white/70 hover:text-[#ff4e45] hover:bg-white/10 flex items-center justify-center transition opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                                    className="w-9 h-9 rounded-full text-[var(--apple-label-secondary)] hover:text-[var(--apple-red)] hover:bg-[var(--apple-hover)] flex items-center justify-center transition opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
                                     aria-label={`Remove ${track.title} from playlist`}
                                     title="Remove from playlist"
                                 >
@@ -317,7 +322,7 @@ export default function TrackRow({
                 </div>
 
                 {formattedDur && (
-                    <span className="text-[13px] text-white/70 tabular-nums w-11 text-right flex-shrink-0">
+                    <span className="text-[12px] text-[var(--apple-label-tertiary)] tabular-nums w-11 text-right flex-shrink-0">
                         {formattedDur}
                     </span>
                 )}
@@ -328,7 +333,7 @@ export default function TrackRow({
                         e.stopPropagation();
                         setOpenSheet(true);
                     }}
-                    className="w-8 h-8 rounded-full text-white/70 hover:text-white hover:bg-white/10 flex items-center justify-center transition flex-shrink-0"
+                    className="w-9 h-9 rounded-full text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center justify-center transition flex-shrink-0"
                     aria-label={`More actions for ${track.title}`}
                 >
                     <MoreVertical className="w-4 h-4" />
@@ -337,9 +342,9 @@ export default function TrackRow({
         </div>
     );
 
-    const rowClasses = `min-h-[56px] px-3 py-2 rounded-[6px] flex items-center cursor-pointer transition-colors ${
-        isCurrent ? 'bg-white/10' : 'hover:bg-white/[0.06]'
-    } ${compact ? '' : 'border-b border-white/[0.08]'} ${className}`;
+    const rowClasses = `min-h-[60px] px-3 py-2 rounded-xl flex items-center cursor-pointer transition-colors ${
+        isCurrent ? 'bg-[var(--apple-accent-soft)]' : 'hover:bg-[var(--apple-hover)]'
+    } ${compact ? '' : 'border-b border-[var(--apple-separator)] last:border-b-0'} ${className}`;
 
     return (
         <>
@@ -354,7 +359,7 @@ export default function TrackRow({
                 </div>
             ) : (
                 <div
-                    className="relative overflow-hidden group rounded-[6px]"
+                    className="relative overflow-hidden group rounded-xl"
                     onMouseEnter={() => prefetchTrack(track.id)}
                     onPointerDown={() => prefetchTrack(track.id)}
                 >
@@ -374,7 +379,9 @@ export default function TrackRow({
                                 setSwipeOpen(false);
                             }}
                             className={`w-16 flex items-center justify-center transition ${
-                                isLiked ? 'bg-white text-[#030303]' : 'bg-[#282828] text-white'
+                                isLiked
+                                    ? 'bg-[var(--apple-accent-btn-bg)] text-[var(--apple-accent-btn-text)]'
+                                    : 'bg-[var(--apple-bg-tertiary)] text-[var(--apple-label-primary)]'
                             }`}
                             aria-label={`Like ${track.title}`}
                         >
@@ -389,7 +396,7 @@ export default function TrackRow({
                                 setSwipeOpen(false);
                                 setOpenAddToPlaylist(true);
                             }}
-                            className="w-16 flex items-center justify-center bg-[#212121] text-white border-l border-white/10"
+                            className="w-16 flex items-center justify-center bg-[var(--apple-bg-secondary)] text-[var(--apple-label-primary)] border-l border-[var(--apple-separator)]"
                             aria-label={`Add ${track.title} to playlist`}
                         >
                             <ListPlus className="w-5 h-5" />
@@ -403,7 +410,7 @@ export default function TrackRow({
                                 x.set(0);
                                 setSwipeOpen(false);
                             }}
-                            className="w-16 flex items-center justify-center bg-[#181818] text-white border-l border-white/10"
+                            className="w-16 flex items-center justify-center bg-[var(--apple-bg-tertiary)] text-[var(--apple-label-primary)] border-l border-[var(--apple-separator)]"
                             aria-label={`Share ${track.title}`}
                         >
                             <Share2 className="w-5 h-5" />
@@ -435,11 +442,11 @@ export default function TrackRow({
 
             <BottomSheet isOpen={openSheet} onClose={() => setOpenSheet(false)} title={track.title}>
                 <div className="flex flex-col gap-1 pb-4">
-                    <div className="flex items-center gap-3 px-2 py-3 border-b border-white/10 mb-1">
-                        <CoverImage src={track.cover_url} alt={track.title} className="w-12 h-12 rounded-[4px] object-cover flex-shrink-0" />
+                    <div className="flex items-center gap-3 px-2 py-3 border-b border-[var(--apple-separator)] mb-1">
+                        <CoverImage src={track.cover_url} alt={track.title} className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
                         <div className="min-w-0">
-                            <p className="text-sm font-medium text-white truncate">{track.title}</p>
-                            <p className="text-xs text-white/70 truncate">
+                            <p className="text-sm font-semibold text-[var(--apple-label-primary)] truncate">{track.title}</p>
+                            <p className="text-xs text-[var(--apple-label-secondary)] truncate">
                                 {track.artist}{track.album ? ` • ${track.album}` : ''}
                             </p>
                         </div>
@@ -450,10 +457,10 @@ export default function TrackRow({
                             handleLike();
                             setOpenSheet(false);
                         }}
-                        className="flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-white/[0.06] transition text-sm font-medium text-white text-left"
+                        className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-[var(--apple-hover)] transition text-sm font-medium text-[var(--apple-label-primary)] text-left"
                     >
-                        <ThumbsUp className="w-5 h-5 text-white/80" fill={isLiked ? 'currentColor' : 'none'} />
-                        {isLiked ? 'Remove from Liked music' : 'Add to Liked music'}
+                        <ThumbsUp className="w-5 h-5 text-[var(--apple-label-secondary)]" fill={isLiked ? 'currentColor' : 'none'} />
+                        {isLiked ? 'Remove from Liked Music' : 'Add to Liked Music'}
                     </button>
                     <button
                         type="button"
@@ -461,9 +468,9 @@ export default function TrackRow({
                             setOpenSheet(false);
                             setOpenAddToPlaylist(true);
                         }}
-                        className="flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-white/[0.06] transition text-sm font-medium text-white text-left"
+                        className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-[var(--apple-hover)] transition text-sm font-medium text-[var(--apple-label-primary)] text-left"
                     >
-                        <ListPlus className="w-5 h-5 text-white/80" />
+                        <ListPlus className="w-5 h-5 text-[var(--apple-label-secondary)]" />
                         Save to playlist
                     </button>
                     <button
@@ -472,9 +479,9 @@ export default function TrackRow({
                             handleShare();
                             setOpenSheet(false);
                         }}
-                        className="flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-white/[0.06] transition text-sm font-medium text-white text-left"
+                        className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-[var(--apple-hover)] transition text-sm font-medium text-[var(--apple-label-primary)] text-left"
                     >
-                        <Share2 className="w-5 h-5 text-white/80" />
+                        <Share2 className="w-5 h-5 text-[var(--apple-label-secondary)]" />
                         Share
                     </button>
                     {onRemoveFromPlaylist && (
@@ -484,7 +491,7 @@ export default function TrackRow({
                                 onRemoveFromPlaylist(track);
                                 setOpenSheet(false);
                             }}
-                            className="flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-white/[0.06] transition text-sm font-medium text-[#ff4e45] text-left"
+                            className="flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-[var(--apple-hover)] transition text-sm font-medium text-[var(--apple-red)] text-left"
                         >
                             <Trash2 className="w-5 h-5" />
                             Remove from playlist
@@ -494,8 +501,8 @@ export default function TrackRow({
                         <DownloadMenu
                             tracks={[track]}
                             label="Download"
-                            className="flex items-center gap-3 py-1 rounded-lg hover:bg-white/[0.06] transition text-sm font-medium text-white w-full"
-                            iconClassName="w-5 h-5 text-white/80"
+                            className="flex items-center gap-3 py-1 rounded-xl hover:bg-[var(--apple-hover)] transition text-sm font-medium text-[var(--apple-label-primary)] w-full"
+                            iconClassName="w-5 h-5 text-[var(--apple-label-secondary)]"
                         />
                     </div>
                 </div>
@@ -539,7 +546,11 @@ export function YtmMediaCard({
 }: YtmMediaCardProps) {
     const isArtist = variant === 'artist';
     const aspectClass =
-        variant === 'video' ? 'aspect-video rounded-[6px]' : isArtist ? 'aspect-square rounded-full' : 'aspect-square rounded-[6px]';
+        variant === 'video'
+            ? 'aspect-video rounded-2xl'
+            : isArtist
+                ? 'aspect-square rounded-full'
+                : 'aspect-square rounded-2xl';
     const inferredVideoId =
         videoId ||
         (to?.startsWith('/track/') ? to.slice(7).split(/[/?#]/)[0] : undefined) ||
@@ -550,7 +561,10 @@ export function YtmMediaCard({
 
     const cardBody = (
         <div className={`group flex flex-col w-full ${className}`}>
-            <div className={`relative w-full ${aspectClass} overflow-hidden bg-[#181818]`}>
+            <div
+                className={`relative w-full ${aspectClass} overflow-hidden bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)]`}
+                style={{ boxShadow: 'var(--apple-card-shadow)' }}
+            >
                 <CoverImage
                     src={imageUrl}
                     alt={title}
@@ -558,7 +572,7 @@ export function YtmMediaCard({
                     fallbackText={fallbackText}
                 />
                 <div
-                    className={`absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none ${
+                    className={`absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none ${
                         isArtist ? 'rounded-full' : ''
                     }`}
                 />
@@ -587,7 +601,7 @@ export function YtmMediaCard({
                         aria-label={`Play ${title}`}
                         className={`absolute ${
                             isArtist ? 'bottom-3 right-3' : 'bottom-2.5 right-2.5'
-                        } w-11 h-11 rounded-full bg-black/80 hover:bg-black hover:scale-105 active:scale-95 text-white flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all z-10`}
+                        } w-11 h-11 rounded-full apple-glass-clear hover:scale-105 active:scale-95 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all z-10`}
                     >
                         <Play className="w-5 h-5 fill-current ml-0.5" />
                     </button>
@@ -595,11 +609,11 @@ export function YtmMediaCard({
             </div>
 
             <div className={`mt-2.5 min-w-0 ${isArtist ? 'text-center px-1' : ''}`}>
-                <h3 className="text-[14px] md:text-[15px] font-medium text-white leading-[1.25] line-clamp-2 group-hover:underline">
+                <h3 className="text-[14px] fold:text-[15px] font-semibold text-[var(--apple-label-primary)] leading-snug line-clamp-2 group-hover:underline">
                     {title}
                 </h3>
                 {subtitle && (
-                    <p className="text-[14px] text-white/70 leading-[1.3] line-clamp-2 mt-1">
+                    <p className="text-[13px] text-[var(--apple-label-secondary)] leading-snug line-clamp-2 mt-0.5">
                         {subtitle}
                     </p>
                 )}
@@ -613,7 +627,7 @@ export function YtmMediaCard({
                 to={to}
                 onMouseEnter={warmCardTrack}
                 onPointerDown={warmCardTrack}
-                className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-white rounded-[6px]"
+                className="block rounded-2xl"
             >
                 {cardBody}
             </Link>
@@ -634,7 +648,7 @@ export function YtmMediaCard({
                         onClick();
                     }
                 }}
-                className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-white rounded-[6px]"
+                className="cursor-pointer rounded-2xl"
             >
                 {cardBody}
             </div>
@@ -669,7 +683,7 @@ export function YtmCarousel({
     headerRightExtra,
     children,
     itemCount,
-    trackClassName = 'gap-4 md:gap-6',
+    trackClassName = 'gap-4 fold:gap-5',
     className = '',
     id,
 }: YtmCarouselProps) {
@@ -814,39 +828,34 @@ export function YtmCarousel({
             aria-labelledby={headingId}
             className={`space-y-4 ${className}`}
         >
-            {/* Controls & Header precede track in DOM order */}
             <div className="flex items-end justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                     {leadingAvatar && (
                         <CoverImage
                             src={leadingAvatar}
                             alt=""
-                            className="w-12 h-12 rounded-full flex-shrink-0 object-cover"
+                            className="w-11 h-11 rounded-full flex-shrink-0 object-cover border border-[var(--apple-separator)]"
                         />
                     )}
                     <div className="min-w-0">
                         {eyebrow && (
-                            <p className="text-xs uppercase tracking-wider text-white/70 font-normal mb-1 truncate">
+                            <p className="text-[11px] uppercase tracking-wider text-[var(--apple-label-tertiary)] font-semibold mb-0.5 truncate">
                                 {eyebrow}
                             </p>
                         )}
-                        <h2
-                            id={headingId}
-                            className="text-[22px] sm:text-[24px] md:text-[28px] font-bold tracking-tight text-white leading-[1.2] truncate"
-                            style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                        >
+                        <h2 id={headingId} className="apple-section-title truncate">
                             {title}
                         </h2>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+                <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
                     {headerRightExtra}
                     {actionPill && (
                         actionPill.to ? (
                             <Link
                                 to={actionPill.to}
-                                className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 inline-flex items-center justify-center transition whitespace-nowrap"
+                                className="h-9 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-[13px] font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] inline-flex items-center justify-center transition whitespace-nowrap"
                             >
                                 {actionPill.label}
                             </Link>
@@ -854,13 +863,13 @@ export function YtmCarousel({
                             <button
                                 type="button"
                                 onClick={actionPill.onClick}
-                                className="h-9 px-4 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 inline-flex items-center justify-center transition whitespace-nowrap"
+                                className="h-9 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-[13px] font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] inline-flex items-center justify-center transition whitespace-nowrap"
                             >
                                 {actionPill.label}
                             </button>
                         )
                     )}
-                    <div className="flex items-center gap-2">
+                    <div className="hidden fold:flex items-center gap-1.5">
                         <button
                             ref={prevBtnRef}
                             type="button"
@@ -868,9 +877,9 @@ export function YtmCarousel({
                             disabled={!canPrev}
                             onClick={() => scrollByStep(-1)}
                             style={{ touchAction: 'manipulation' }}
-                            className="w-9 h-9 rounded-full border border-white/20 text-white hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-default flex items-center justify-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                            className="w-9 h-9 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] disabled:opacity-35 disabled:cursor-default flex items-center justify-center transition"
                         >
-                            <ChevronLeft className="w-5 h-5" />
+                            <ChevronLeft className="w-4 h-4" />
                         </button>
                         <button
                             ref={nextBtnRef}
@@ -879,9 +888,9 @@ export function YtmCarousel({
                             disabled={!canNext}
                             onClick={() => scrollByStep(1)}
                             style={{ touchAction: 'manipulation' }}
-                            className="w-9 h-9 rounded-full border border-white/20 text-white hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-default flex items-center justify-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                            className="w-9 h-9 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] disabled:opacity-35 disabled:cursor-default flex items-center justify-center transition"
                         >
-                            <ChevronRight className="w-5 h-5" />
+                            <ChevronRight className="w-4 h-4" />
                         </button>
                     </div>
                 </div>
@@ -990,17 +999,17 @@ export function YtmDropdown<T extends string>({
                 aria-expanded={open}
                 onClick={() => setOpen((o) => !o)}
                 onKeyDown={handleTriggerKeyDown}
-                className="h-9 pl-4 pr-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 text-sm font-medium text-white inline-flex items-center gap-2 transition"
+                className="h-9 pl-4 pr-3 rounded-full bg-[var(--apple-bg-tertiary)] hover:bg-[var(--apple-hover)] border border-[var(--apple-separator)] text-[13px] font-semibold text-[var(--apple-label-primary)] inline-flex items-center gap-2 transition"
             >
                 <span>{activeOption?.label}</span>
-                <ChevronDown className={`w-4 h-4 text-white/80 transition-transform ${open ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-[var(--apple-label-secondary)] transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
 
             {open && (
                 <div
                     role="menu"
                     aria-labelledby={triggerId}
-                    className="absolute left-0 top-full mt-2 min-w-[180px] py-1.5 rounded-[8px] bg-[#212121] border border-white/10 shadow-2xl z-40"
+                    className="absolute left-0 top-full mt-2 min-w-[180px] py-1.5 rounded-2xl apple-glass-dense z-40"
                 >
                     {options.map((opt, idx) => {
                         const isSelected = opt.value === value;
@@ -1018,14 +1027,14 @@ export function YtmDropdown<T extends string>({
                                     triggerRef.current?.focus();
                                 }}
                                 onKeyDown={(e) => handleMenuKeyDown(e, idx)}
-                                className={`w-full text-left px-4 py-2 text-sm transition flex items-center justify-between ${
+                                className={`w-full text-left px-4 py-2 text-[13px] transition flex items-center justify-between ${
                                     isSelected
-                                        ? 'bg-white/10 text-white font-medium'
-                                        : 'text-white/80 hover:bg-white/[0.06] hover:text-white'
+                                        ? 'text-[var(--apple-accent)] font-semibold bg-[var(--apple-accent-soft)]'
+                                        : 'text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)]'
                                 }`}
                             >
                                 <span>{opt.label}</span>
-                                {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                                {isSelected && <Check className="w-4 h-4 text-[var(--apple-accent)]" />}
                             </button>
                         );
                     })}

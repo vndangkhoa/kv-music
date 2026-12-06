@@ -115,7 +115,7 @@ export default function Album() {
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[60vh]">
-                <div className="w-10 h-10 rounded-full border-2 border-white/80 border-t-transparent animate-spin" />
+                <div className="w-9 h-9 rounded-full border-2 border-[var(--apple-accent)] border-t-transparent animate-spin" />
             </div>
         );
     }
@@ -123,8 +123,8 @@ export default function Album() {
     if (!albumInfo) {
         return (
             <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 text-center">
-                <p className="text-lg font-bold text-white mb-2">Album not found</p>
-                <Link to="/" className="h-9 px-5 rounded-full border border-white/20 text-sm font-medium text-white hover:bg-white/10 inline-flex items-center">
+                <p className="text-lg font-bold text-[var(--apple-label-primary)] mb-3">Album not found</p>
+                <Link to="/" className="apple-btn-secondary h-9 px-5 text-sm inline-flex">
                     Back to Home
                 </Link>
             </div>
@@ -136,7 +136,7 @@ export default function Album() {
     const formattedDuration =
         totalMinutes >= 60
             ? `${Math.floor(totalMinutes / 60)} hr ${totalMinutes % 60} min`
-            : `${totalMinutes} minutes`;
+            : `${totalMinutes} min`;
 
     const isAlbumPlaying = isPlaying && currentTrack && tracks.some(t => t.id === currentTrack.id);
 
@@ -147,6 +147,13 @@ export default function Album() {
         } else {
             playTrack(tracks[0], tracks);
         }
+    };
+
+    const handleShufflePlay = () => {
+        if (tracks.length === 0) return;
+        if (!shuffle) toggleShuffle();
+        const rand = Math.floor(Math.random() * tracks.length);
+        playTrack(tracks[rand], tracks);
     };
 
     const handleShare = async () => {
@@ -169,34 +176,20 @@ export default function Album() {
     };
 
     return (
-        <div className="min-h-full bg-transparent text-white relative">
-            {/* 49vh Blurred Ambient Cover Backdrop */}
-            {albumInfo.cover && (
-                <div className="absolute inset-x-0 top-0 h-[49vh] min-h-[340px] overflow-hidden pointer-events-none select-none">
-                    <img
-                        src={albumInfo.cover}
-                        alt=""
-                        aria-hidden="true"
-                        className="w-full h-full object-cover blur-[80px] scale-110 opacity-45"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-[#030303]/70 to-[#030303]" />
-                </div>
-            )}
-
-            <div className="relative z-10 max-w-[1478px] mx-auto px-4 md:px-10 pt-8 md:pt-14 pb-28 space-y-14">
-                {/* Two-Column YTM Detail Split */}
-                <div className="flex flex-col lg:flex-row gap-10 lg:gap-14 items-start">
+        <div className="min-h-full bg-transparent text-[var(--apple-label-primary)] relative">
+            <div className="max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 py-6 pb-16 space-y-12">
+                <div className="flex flex-col fold:flex-row gap-8 tablet:gap-10 desktop:gap-12 items-start">
                     {/* Left Sticky Metadata Column */}
-                    <aside className="w-full lg:w-[340px] xl:w-[380px] lg:sticky lg:top-20 flex flex-col items-center text-center flex-shrink-0">
+                    <aside className="w-full fold:w-[264px] tablet:w-[300px] desktop:w-[340px] fold:sticky fold:top-6 flex flex-col items-center text-center flex-shrink-0">
                         <Link
                             to={`/artist/${encodeURIComponent(albumInfo.artist)}`}
-                            className="inline-flex items-center gap-2 text-sm font-medium text-white hover:underline mb-4"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--apple-accent)] hover:underline mb-3"
                         >
                             {albumInfo.cover && (
                                 <img
                                     src={albumInfo.cover}
                                     alt=""
-                                    className="w-5 h-5 rounded-full object-cover"
+                                    className="w-5 h-5 rounded-full object-cover border border-[var(--apple-separator)]"
                                 />
                             )}
                             <span>{albumInfo.artist}</span>
@@ -209,7 +202,7 @@ export default function Album() {
                                     setIsFullScreenOpen(true);
                                 }
                             }}
-                            className="w-[216px] h-[216px] sm:w-[264px] sm:h-[264px] rounded-[8px] overflow-hidden shadow-2xl bg-[#181818] cursor-pointer group"
+                            className="w-[210px] h-[210px] fold:w-[240px] fold:h-[240px] tablet:w-[272px] tablet:h-[272px] rounded-2xl overflow-hidden shadow-xl bg-[var(--apple-bg-secondary)] border border-[var(--apple-separator)] cursor-pointer group"
                         >
                             <CoverImage
                                 src={albumInfo.cover}
@@ -219,23 +212,47 @@ export default function Album() {
                             />
                         </div>
 
-                        <h1
-                            className="text-[24px] sm:text-[28px] font-bold text-white leading-[1.2] mt-5 line-clamp-2"
-                            style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                        >
+                        <h1 className="text-[22px] tablet:text-[26px] font-bold text-[var(--apple-label-primary)] leading-tight mt-5 line-clamp-2">
                             {albumInfo.title}
                         </h1>
 
-                        <p className="text-sm text-white/70 mt-2">
-                            Album • {albumInfo.year}
-                        </p>
-                        <p className="text-sm text-white/70 mt-0.5">
-                            {tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
+                        <p className="text-[13px] text-[var(--apple-label-secondary)] mt-1.5">
+                            Album • {albumInfo.year} • {tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
                             {totalMinutes > 0 ? ` • ${formattedDuration}` : ''}
                         </p>
 
-                        {/* Action Button Triad */}
-                        <div className="flex items-center justify-center gap-5 mt-6">
+                        <div className="flex items-center justify-center gap-2.5 mt-5 w-full max-w-[280px]">
+                            <button
+                                type="button"
+                                onClick={handleMainPlay}
+                                disabled={tracks.length === 0}
+                                className="apple-btn-primary flex-1 h-10 px-4 text-[13px] disabled:opacity-40"
+                            >
+                                {isAlbumPlaying ? (
+                                    <>
+                                        <Pause className="w-4 h-4 fill-current" />
+                                        <span>Pause</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Play className="w-4 h-4 fill-current" />
+                                        <span>Play</span>
+                                    </>
+                                )}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleShufflePlay}
+                                disabled={tracks.length === 0}
+                                className="apple-btn-secondary flex-1 h-10 px-4 text-[13px] disabled:opacity-40"
+                            >
+                                <Shuffle className="w-4 h-4" />
+                                <span>Shuffle</span>
+                            </button>
+                        </div>
+
+                        <div className="flex items-center justify-center gap-3 mt-3">
                             <button
                                 type="button"
                                 onClick={() => {
@@ -244,23 +261,9 @@ export default function Album() {
                                 }}
                                 aria-label={saved ? 'Saved to library' : 'Save album to library'}
                                 title={saved ? 'Saved' : 'Save to library'}
-                                className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
+                                className="w-10 h-10 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] hover:bg-[var(--apple-hover)] text-[var(--apple-label-primary)] flex items-center justify-center transition"
                             >
-                                <Bookmark className="w-5 h-5" fill={saved ? 'currentColor' : 'none'} />
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={handleMainPlay}
-                                disabled={tracks.length === 0}
-                                aria-label={isAlbumPlaying ? 'Pause album' : 'Play album'}
-                                className="w-16 h-16 rounded-full bg-[#F1F1F1] hover:bg-white text-[#030303] flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition disabled:opacity-50"
-                            >
-                                {isAlbumPlaying ? (
-                                    <Pause className="w-7 h-7 fill-current" />
-                                ) : (
-                                    <Play className="w-7 h-7 fill-current ml-0.5" />
-                                )}
+                                <Bookmark className="w-4 h-4" fill={saved ? 'currentColor' : 'none'} />
                             </button>
 
                             <div ref={menuRef} className="relative">
@@ -271,32 +274,16 @@ export default function Album() {
                                     aria-label="More album actions"
                                     aria-haspopup="menu"
                                     aria-expanded={menuOpen}
-                                    className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
+                                    className="w-10 h-10 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] hover:bg-[var(--apple-hover)] text-[var(--apple-label-primary)] flex items-center justify-center transition"
                                 >
-                                    <MoreVertical className="w-5 h-5" />
+                                    <MoreVertical className="w-4 h-4" />
                                 </button>
 
                                 {menuOpen && (
                                     <div
                                         role="menu"
-                                        className="absolute right-0 top-full mt-2 w-52 py-1.5 rounded-[8px] bg-[#212121] border border-white/10 shadow-2xl z-30 text-left"
+                                        className="absolute right-0 top-full mt-2 w-52 py-1.5 rounded-2xl apple-glass-dense z-30 text-left"
                                     >
-                                        <button
-                                            type="button"
-                                            role="menuitem"
-                                            onClick={() => {
-                                                setMenuOpen(false);
-                                                if (tracks.length > 0) {
-                                                    if (!shuffle) toggleShuffle();
-                                                    const rand = Math.floor(Math.random() * tracks.length);
-                                                    playTrack(tracks[rand], tracks);
-                                                }
-                                            }}
-                                            className="w-full px-4 py-2.5 text-sm text-white hover:bg-white/[0.06] flex items-center gap-3"
-                                        >
-                                            <Shuffle className="w-4 h-4 text-white/80" />
-                                            <span>Shuffle play</span>
-                                        </button>
                                         <button
                                             type="button"
                                             role="menuitem"
@@ -307,26 +294,26 @@ export default function Album() {
                                                     toast(`Added ${tracks.length} songs to queue`);
                                                 }
                                             }}
-                                            className="w-full px-4 py-2.5 text-sm text-white hover:bg-white/[0.06] flex items-center gap-3"
+                                            className="w-full px-4 py-2.5 text-sm text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center gap-3"
                                         >
-                                            <ListPlus className="w-4 h-4 text-white/80" />
-                                            <span>Add to queue</span>
+                                            <ListPlus className="w-4 h-4 text-[var(--apple-label-secondary)]" />
+                                            <span>Add to Queue</span>
                                         </button>
                                         <button
                                             type="button"
                                             role="menuitem"
                                             onClick={handleShare}
-                                            className="w-full px-4 py-2.5 text-sm text-white hover:bg-white/[0.06] flex items-center gap-3"
+                                            className="w-full px-4 py-2.5 text-sm text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center gap-3"
                                         >
-                                            <Share2 className="w-4 h-4 text-white/80" />
+                                            <Share2 className="w-4 h-4 text-[var(--apple-label-secondary)]" />
                                             <span>Share</span>
                                         </button>
-                                        <div className="px-4 py-2 hover:bg-white/[0.06]">
+                                        <div className="px-4 py-2 hover:bg-[var(--apple-hover)]">
                                             <DownloadMenu
                                                 tracks={tracks}
-                                                label="Download album"
-                                                className="text-sm text-white w-full"
-                                                iconClassName="w-4 h-4 text-white/80"
+                                                label="Download Album"
+                                                className="text-sm text-[var(--apple-label-primary)] w-full"
+                                                iconClassName="w-4 h-4 text-[var(--apple-label-secondary)]"
                                             />
                                         </div>
                                     </div>
@@ -336,31 +323,38 @@ export default function Album() {
                     </aside>
 
                     {/* Right Scrollable Tracklist Column */}
-                    <div className="flex-1 min-w-0 w-full space-y-1">
-                        {tracks.map((track, i) => (
-                            <TrackRow
-                                key={`${track.id}-${i}`}
-                                track={track}
-                                index={i}
-                                queue={tracks}
-                                hideCover
-                                subtitleOverride={
-                                    track.view_count && track.view_count > 0
-                                        ? `${track.artist} • ${formatCount(track.view_count)} plays`
-                                        : track.artist
-                                }
-                            />
-                        ))}
+                    <div className="flex-1 min-w-0 w-full">
+                        {tracks.length > 0 ? (
+                            <div className="apple-group-card p-1.5 overflow-hidden">
+                                {tracks.map((track, i) => (
+                                    <TrackRow
+                                        key={`${track.id}-${i}`}
+                                        track={track}
+                                        index={i}
+                                        queue={tracks}
+                                        hideCover
+                                        subtitleOverride={
+                                            track.view_count && track.view_count > 0
+                                                ? `${track.artist} • ${formatCount(track.view_count)} plays`
+                                                : track.artist
+                                        }
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="apple-group-card p-8 text-center text-sm text-[var(--apple-label-secondary)]">
+                                No tracks found in this album.
+                            </div>
+                        )}
                     </div>
                 </div>
 
-                {/* More by Artist Shelf */}
                 {moreByArtist.length > 0 && (
                     <YtmCarousel
                         title={`More by ${albumInfo.artist}`}
                         itemCount={moreByArtist.length}
-                        actionPill={{ label: 'Artist page', to: `/artist/${encodeURIComponent(albumInfo.artist)}` }}
-                        trackClassName="gap-4 md:gap-6"
+                        actionPill={{ label: 'Artist Page', to: `/artist/${encodeURIComponent(albumInfo.artist)}` }}
+                        trackClassName="gap-4 fold:gap-5"
                     >
                         {moreByArtist.map((track, idx) => (
                             <div
@@ -368,7 +362,7 @@ export default function Album() {
                                 role="group"
                                 aria-roledescription="slide"
                                 aria-label={`${idx + 1} of ${moreByArtist.length}`}
-                                className="w-[164px] sm:w-[176px] md:w-[192px] flex-shrink-0 snap-start"
+                                className="w-[156px] fold:w-[172px] tablet:w-[184px] flex-shrink-0 snap-start"
                             >
                                 <YtmMediaCard
                                     title={track.title}
@@ -383,12 +377,11 @@ export default function Album() {
                     </YtmCarousel>
                 )}
 
-                {/* You Might Also Like Recommendations */}
                 <Recommendations
                     seed={albumInfo.artist}
                     seedType="album"
                     limit={10}
-                    title="You might also like"
+                    title="You Might Also Like"
                     showTracks={true}
                     showAlbums={true}
                     showPlaylists={true}

@@ -57,20 +57,22 @@ export default function DownloadMenu({
     return (
         <div ref={containerRef} className="relative inline-flex">
             <button
+                type="button"
                 onClick={(e) => {
                     e.stopPropagation();
                     setOpen(o => !o);
                 }}
                 disabled={disabled}
+                aria-label={tracks.length > 1 ? `Download ${tracks.length} songs` : 'Download'}
                 title={tracks.length > 1 ? `Download ${tracks.length} songs` : 'Download'}
                 className={`flex items-center gap-2 ${className}`}
             >
                 {status === 'downloading' ? (
                     <Loader2 className={`${iconClassName} animate-spin`} />
                 ) : status === 'done' ? (
-                    <Check className={`${iconClassName} text-green-500`} />
+                    <Check className={`${iconClassName} text-[var(--apple-green)]`} />
                 ) : status === 'error' ? (
-                    <AlertTriangle className={`${iconClassName} text-red-500`} />
+                    <AlertTriangle className={`${iconClassName} text-[var(--apple-red)]`} />
                 ) : (
                     <Download className={iconClassName} />
                 )}
@@ -83,26 +85,28 @@ export default function DownloadMenu({
             {open && (
                 <div
                     onClick={(e) => e.stopPropagation()}
-                    className="absolute top-full right-0 mt-2 z-50 min-w-[230px] bg-[#222222] border border-white/10 rounded-xl shadow-2xl p-1.5 flex flex-col"
+                    className="absolute top-full right-0 mt-2 z-50 min-w-[230px] apple-glass-dense rounded-2xl p-1.5 flex flex-col"
                 >
                     <button
+                        type="button"
                         onClick={() => run('audio')}
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/10 transition text-left"
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--apple-hover)] transition text-left"
                     >
-                        <Music className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                        <Music className="w-4 h-4 text-[var(--apple-accent)] flex-shrink-0" />
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-white">Audio</p>
-                            <p className="text-[10px] text-neutral-400">.webm (Opus) / .m4a • small file</p>
+                            <p className="text-[14px] font-semibold text-[var(--apple-label-primary)]">Audio</p>
+                            <p className="text-[11px] text-[var(--apple-label-secondary)]">.webm (Opus) / .m4a • small file</p>
                         </div>
                     </button>
                     <button
+                        type="button"
                         onClick={() => run('video')}
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/10 transition text-left"
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--apple-hover)] transition text-left"
                     >
-                        <Video className="w-4 h-4 text-red-400 flex-shrink-0" />
+                        <Video className="w-4 h-4 text-[var(--apple-blue)] flex-shrink-0" />
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-white">Video (HD)</p>
-                            <p className="text-[10px] text-neutral-400">.mp4 • best video + audio, up to 1080p</p>
+                            <p className="text-[14px] font-semibold text-[var(--apple-label-primary)]">Video (HD)</p>
+                            <p className="text-[11px] text-[var(--apple-label-secondary)]">.mp4 • up to 1080p</p>
                         </div>
                     </button>
                 </div>

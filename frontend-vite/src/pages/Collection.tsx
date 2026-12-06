@@ -34,91 +34,100 @@ export default function Collection() {
     const totalMinutes = Math.floor(totalSeconds / 60);
 
     return (
-        <div className="min-h-full bg-transparent text-white relative">
-            {/* Ambient Gradient Backdrop */}
-            <div className="absolute inset-x-0 top-0 h-[49vh] min-h-[320px] bg-gradient-to-b from-purple-900/35 via-[#030303]/75 to-[#030303] pointer-events-none select-none" />
-
-            <div className="relative z-10 max-w-[1478px] mx-auto px-4 md:px-10 pt-8 md:pt-14 pb-28">
+        <div className="min-h-full bg-transparent text-[var(--apple-label-primary)] relative">
+            <div className="max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 py-6 pb-16">
                 <Link
                     to="/library"
-                    className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-white mb-6 md:hidden"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--apple-accent)] hover:opacity-80 mb-5 tablet:hidden min-h-[40px]"
                 >
                     <ArrowLeft className="w-4 h-4" />
                     <span>Library</span>
                 </Link>
 
-                <div className="flex flex-col lg:flex-row gap-10 lg:gap-14 items-start">
-                    {/* Left Sticky Column */}
-                    <aside className="w-full lg:w-[340px] xl:w-[380px] lg:sticky lg:top-20 flex flex-col items-center text-center flex-shrink-0">
-                        <div className="w-[216px] h-[216px] sm:w-[264px] sm:h-[264px] rounded-[8px] bg-gradient-to-br from-purple-600 via-fuchsia-600 to-red-500 shadow-2xl flex items-center justify-center">
-                            <ThumbsUp className="w-24 h-24 text-white fill-current drop-shadow-lg" />
+                {/* Split-View Detail Layout */}
+                <div className="flex flex-col fold:flex-row gap-8 tablet:gap-12 items-start">
+                    {/* Left Sticky Summary Column */}
+                    <aside className="w-full fold:w-[260px] tablet:w-[320px] desktop:w-[360px] fold:sticky fold:top-20 flex flex-col items-center text-center flex-shrink-0">
+                        <div
+                            className="w-48 h-48 fold:w-56 fold:h-56 tablet:w-64 tablet:h-64 rounded-[20px] flex items-center justify-center shadow-[0_14px_34px_rgba(200,56,0,0.28)] border border-white/20"
+                            style={{ background: 'linear-gradient(135deg, #FF6422 0%, #D93E00 55%, #A62900 100%)' }}
+                        >
+                            <ThumbsUp className="w-20 h-20 tablet:w-24 tablet:h-24 text-white fill-current drop-shadow-md" />
                         </div>
 
-                        <h1
-                            className="text-[24px] sm:text-[28px] font-bold text-white leading-[1.2] mt-5"
-                            style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                        >
-                            Liked music
-                        </h1>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--apple-accent)] mt-5">
+                            Auto Playlist
+                        </p>
+                        <h1 className="apple-large-title mt-1">Liked Music</h1>
 
-                        <p className="text-sm text-white/70 mt-2">
-                            Auto playlist • {likedTracksData.length} {likedTracksData.length === 1 ? 'song' : 'songs'}
-                            {totalMinutes > 0 ? ` • ${totalMinutes} minutes` : ''}
+                        <p className="text-sm text-[var(--apple-label-secondary)] mt-1.5">
+                            {likedTracksData.length} {likedTracksData.length === 1 ? 'song' : 'songs'}
+                            {totalMinutes > 0 ? ` • ${totalMinutes} min` : ''}
                         </p>
 
-                        {/* Action Button Triad */}
-                        <div className="flex items-center justify-center gap-5 mt-6">
-                            <button
-                                type="button"
-                                onClick={handleShufflePlay}
-                                disabled={likedTracksData.length === 0}
-                                aria-label="Shuffle liked music"
-                                title="Shuffle"
-                                className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition disabled:opacity-40"
-                            >
-                                <Shuffle className="w-5 h-5" />
-                            </button>
-
+                        {/* Primary & Secondary Action Pills */}
+                        <div className="flex flex-wrap items-center justify-center gap-2.5 mt-6 w-full">
                             <button
                                 type="button"
                                 onClick={handlePlayAll}
                                 disabled={likedTracksData.length === 0}
                                 aria-label={isCollectionPlaying ? 'Pause liked music' : 'Play liked music'}
-                                className="w-16 h-16 rounded-full bg-[#F1F1F1] hover:bg-white text-[#030303] flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition disabled:opacity-40"
+                                className="apple-btn-primary h-10 px-5 text-sm disabled:opacity-40"
                             >
                                 {isCollectionPlaying ? (
-                                    <Pause className="w-7 h-7 fill-current" />
+                                    <>
+                                        <Pause className="w-4 h-4 fill-current" />
+                                        <span>Pause</span>
+                                    </>
                                 ) : (
-                                    <Play className="w-7 h-7 fill-current ml-0.5" />
+                                    <>
+                                        <Play className="w-4 h-4 fill-current" />
+                                        <span>Play</span>
+                                    </>
                                 )}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleShufflePlay}
+                                disabled={likedTracksData.length === 0}
+                                aria-label="Shuffle liked music"
+                                className="apple-btn-secondary h-10 px-4 text-sm disabled:opacity-40"
+                            >
+                                <Shuffle className="w-4 h-4" />
+                                <span>Shuffle</span>
                             </button>
 
                             <DownloadMenu
                                 tracks={likedTracksData}
-                                className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white justify-center transition"
-                                iconClassName="w-5 h-5"
+                                label="Download"
+                                className="apple-btn-secondary h-10 px-4 text-sm"
+                                iconClassName="w-4 h-4"
                             />
                         </div>
                     </aside>
 
-                    {/* Right Scrollable Tracklist */}
+                    {/* Right Scrollable Grouped Tracklist */}
                     <div className="flex-1 min-w-0 w-full">
                         {likedTracksData.length === 0 ? (
-                            <div className="bg-[#181818] border border-white/10 rounded-[8px] p-12 text-center space-y-4">
-                                <ThumbsUp className="w-12 h-12 mx-auto text-white/30" />
-                                <h2 className="text-lg font-bold text-white">Songs you like will appear here</h2>
-                                <p className="text-sm text-white/60">
-                                    Tap the thumbs-up icon on any song to save it to Liked music.
-                                </p>
-                                <Link
-                                    to="/feed"
-                                    className="inline-flex items-center justify-center h-9 px-6 rounded-full bg-white text-[#030303] text-sm font-medium hover:bg-white/90 transition"
-                                >
-                                    Explore music
+                            <div className="apple-group-card p-10 text-center space-y-4">
+                                <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--apple-accent-soft)] flex items-center justify-center">
+                                    <ThumbsUp className="w-7 h-7 text-[var(--apple-accent)]" />
+                                </div>
+                                <div className="space-y-1">
+                                    <h2 className="text-lg font-semibold text-[var(--apple-label-primary)]">
+                                        Songs you like will appear here
+                                    </h2>
+                                    <p className="text-sm text-[var(--apple-label-secondary)]">
+                                        Tap the thumbs-up icon on any song to save it to Liked Music.
+                                    </p>
+                                </div>
+                                <Link to="/feed" className="apple-btn-primary inline-flex text-sm">
+                                    Explore Music
                                 </Link>
                             </div>
                         ) : (
-                            <div className="space-y-0.5">
+                            <div className="apple-group-card divide-y divide-[var(--apple-separator)] overflow-hidden">
                                 {likedTracksData.map((track, index) => (
                                     <TrackRow
                                         key={`${track.id}-${index}`}

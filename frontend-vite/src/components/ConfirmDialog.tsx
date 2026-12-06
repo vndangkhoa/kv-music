@@ -44,24 +44,24 @@ export default function ConfirmDialog({
             aria-labelledby={titleId}
             aria-describedby={descId}
             {...({ closedby: 'any' } as any)}
-            className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-[12px] bg-[#212121] border border-white/10 text-white p-0 shadow-2xl"
+            className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl apple-glass-dense text-[var(--apple-label-primary)] p-0"
         >
             <div className="p-6 space-y-4">
                 <div className="flex items-start justify-between gap-3">
-                    <h1 id={titleId} className="text-lg font-bold text-white leading-snug">
+                    <h1 id={titleId} className="text-[17px] font-bold text-[var(--apple-label-primary)] leading-snug">
                         {title}
                     </h1>
                     <button
                         type="button"
                         onClick={() => dialogRef.current?.close()}
                         aria-label="Close dialog"
-                        className="w-8 h-8 rounded-full text-white/70 hover:text-white hover:bg-white/10 flex items-center justify-center flex-shrink-0 transition"
+                        className="w-8 h-8 rounded-full text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] flex items-center justify-center flex-shrink-0 transition"
                     >
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
-                <p id={descId} className="text-sm text-white/75 leading-relaxed">
+                <p id={descId} className="text-[14px] text-[var(--apple-label-secondary)] leading-relaxed">
                     {message}
                 </p>
 
@@ -72,7 +72,7 @@ export default function ConfirmDialog({
                         autoFocus
                         disabled={busy}
                         onClick={() => dialogRef.current?.close()}
-                        className="h-9 px-4 rounded-full text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition disabled:opacity-40"
+                        className="h-9 px-4 rounded-full text-[13px] font-semibold text-[var(--apple-label-primary)] bg-[var(--apple-bg-tertiary)] hover:bg-[var(--apple-hover)] transition disabled:opacity-40"
                     >
                         {cancelLabel}
                     </button>
@@ -82,10 +82,10 @@ export default function ConfirmDialog({
                         onClick={() => {
                             void onConfirm();
                         }}
-                        className={`h-9 px-5 rounded-full text-sm font-medium transition disabled:opacity-40 ${
+                        className={`h-9 px-5 rounded-full text-[13px] font-semibold transition disabled:opacity-40 ${
                             destructive
-                                ? 'bg-[#ff4e45] hover:bg-[#ff665e] text-white'
-                                : 'bg-white text-[#030303] hover:bg-white/90'
+                                ? 'bg-[var(--apple-red)] hover:brightness-110 text-white'
+                                : 'bg-[var(--apple-accent-btn-bg)] text-[var(--apple-accent-btn-text)] hover:brightness-105'
                         }`}
                     >
                         {busy ? 'Working…' : confirmLabel}

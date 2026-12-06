@@ -24,9 +24,9 @@ const Track = lazy(() => import('./pages/Track'));
 
 function PageFallback() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3 p-8 bg-[#121212]" aria-busy="true">
-      <div className="w-10 h-10 rounded-full border-2 border-[#ff5500] border-t-transparent animate-spin" />
-      <p className="text-neutral-500 text-xs font-semibold">Loading page…</p>
+    <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3 p-8 bg-[var(--apple-bg-primary)]" aria-busy="true">
+      <div className="w-9 h-9 rounded-full border-2 border-[var(--apple-accent)] border-t-transparent animate-spin" />
+      <p className="text-[var(--apple-label-secondary)] text-xs font-semibold">Loading…</p>
     </div>
   );
 }

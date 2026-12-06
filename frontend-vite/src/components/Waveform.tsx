@@ -53,7 +53,7 @@ function Waveform({
     className = '',
     barWidth = 2,
     barGap = 1.5,
-    color = '#ff5500',
+    color = '#D93E00',
     loadRealAudio = false,
     requireHoldToSeek = true,
     showHint = true,
@@ -124,13 +124,16 @@ function Waveform({
         const playedBarIndex = Math.round(effectivePlayed * numBars);
         const topOffset = 12;
 
+        const isDark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+        const unplayedColor = isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(29, 29, 31, 0.16)';
+
         for (let i = 0; i < numBars; i++) {
             const val = sampled[i];
             const barH = Math.max(3, val * (height - 4));
             const x = i * totalStep;
             const y = topOffset + (height - barH) / 2;
 
-            ctx.fillStyle = i < playedBarIndex ? color : 'rgba(255, 255, 255, 0.22)';
+            ctx.fillStyle = i < playedBarIndex ? color : unplayedColor;
 
             if (typeof ctx.roundRect === 'function') {
                 ctx.beginPath();
@@ -286,14 +289,14 @@ function Waveform({
             {/* Scrub time bubble */}
             {scrubTime != null && (
                 <div
-                    className="absolute -top-1 px-2 py-0.5 rounded-md bg-black/85 border border-white/20 text-[10px] font-mono text-white pointer-events-none whitespace-nowrap z-10"
+                    className="absolute -top-1 px-2 py-0.5 rounded-md apple-glass-dense text-[11px] font-mono text-[var(--apple-label-primary)] pointer-events-none whitespace-nowrap z-10"
                     style={{ left: `clamp(8px, ${(scrubRatio ?? 0) * 100}%, calc(100% - 52px))` }}
                 >
                     {formatTime(scrubTime)} / {formatTime(duration)}
                 </div>
             )}
             {showTouchHint && interactive && (
-                <p className="text-[10px] text-neutral-500 mt-0.5 text-center">Hold &amp; slide on the waveform to seek</p>
+                <p className="text-[11px] text-[var(--apple-label-tertiary)] mt-0.5 text-center">Hold &amp; slide on the waveform to seek</p>
             )}
         </div>
     );

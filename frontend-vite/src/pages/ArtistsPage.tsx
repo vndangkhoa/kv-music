@@ -54,34 +54,31 @@ export default function ArtistsPage() {
     };
 
     return (
-        <div className="min-h-full bg-transparent text-white pb-24">
-            <div className="max-w-[1478px] mx-auto px-4 md:px-10 py-6 space-y-8">
+        <div className="min-h-full bg-transparent text-[var(--apple-label-primary)] pb-16">
+            <div className="max-w-[1440px] mx-auto px-4 fold:px-6 tablet:px-8 desktop:px-10 py-6 space-y-6">
                 {/* Header */}
-                <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <header className="flex flex-col fold:flex-row fold:items-end justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <Link
                             to="/"
                             aria-label="Back to Home"
-                            className="w-10 h-10 rounded-full hover:bg-white/10 text-white/80 hover:text-white flex items-center justify-center transition md:hidden"
+                            className="w-10 h-10 rounded-full hover:bg-[var(--apple-hover)] text-[var(--apple-label-secondary)] hover:text-[var(--apple-label-primary)] flex items-center justify-center transition tablet:hidden"
                         >
                             <ArrowLeft className="w-5 h-5" />
                         </Link>
                         <div>
-                            <p className="text-xs uppercase tracking-wider text-white/70 mb-1">CHARTS</p>
-                            <h1
-                                className="text-[28px] md:text-[36px] font-bold tracking-tight text-white leading-[1.15]"
-                                style={{ fontFamily: 'var(--ytmusic-display-text-font-family, "YouTube Sans", "YT Sans", Roboto, sans-serif)' }}
-                            >
-                                Top artists
-                            </h1>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--apple-accent)] mb-1">
+                                Charts
+                            </p>
+                            <h1 className="apple-large-title">Top Artists</h1>
                         </div>
                     </div>
 
-                    {/* Region Filter Chips */}
+                    {/* Apple Segmented Control */}
                     <div
                         role="tablist"
                         aria-label="Artist chart region"
-                        className="flex items-center gap-2 overflow-x-auto no-scrollbar"
+                        className="apple-segmented overflow-x-auto no-scrollbar max-w-full self-start fold:self-auto"
                     >
                         {REGION_TABS.map(tab => {
                             const isActive = region === tab.id;
@@ -92,10 +89,8 @@ export default function ArtistsPage() {
                                     role="tab"
                                     aria-selected={isActive}
                                     onClick={() => setRegion(tab.id)}
-                                    className={`h-8 px-3 rounded-[8px] text-sm font-medium whitespace-nowrap transition ${
-                                        isActive
-                                            ? 'bg-white text-[#030303]'
-                                            : 'bg-white/10 text-white hover:bg-white/[0.16] border border-white/10'
+                                    className={`apple-segmented-item min-h-[36px] ${
+                                        isActive ? 'apple-segmented-item-active' : ''
                                     }`}
                                 >
                                     {tab.label}
@@ -107,7 +102,7 @@ export default function ArtistsPage() {
 
                 {/* Responsive Artist Grid */}
                 {loading && artists.length === 0 ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+                    <div className="grid grid-cols-2 fold:grid-cols-4 tablet:grid-cols-5 desktop:grid-cols-6 gap-4 fold:gap-5">
                         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => (
                             <div key={i} className="flex flex-col items-center space-y-2.5">
                                 <Skeleton className="w-full aspect-square rounded-full" />
@@ -117,7 +112,7 @@ export default function ArtistsPage() {
                         ))}
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+                    <div className="grid grid-cols-2 fold:grid-cols-4 tablet:grid-cols-5 desktop:grid-cols-6 gap-4 fold:gap-5">
                         {artists.map((artist, idx) => (
                             <YtmMediaCard
                                 key={`${artist.id}-${idx}`}
