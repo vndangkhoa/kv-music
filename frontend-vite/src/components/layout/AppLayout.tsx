@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Header from '../Header';
 import BottomNav from '../BottomNav';
@@ -6,8 +6,6 @@ import MobileMiniBar from '../player/MobileMiniBar';
 import MobileFullPlayer from '../player/MobileFullPlayer';
 import PlayerBar from './PlayerBar';
 import MiniPlayer from '../player/MiniPlayer';
-import SettingsModal from '../SettingsModal';
-import LoginModal from '../LoginModal';
 import Toast from '../Toast';
 import SWUpdateBanner from '../SWUpdateBanner';
 import { YtmGuideSidebar } from '../SoundCloudSidebar';
@@ -16,6 +14,9 @@ import { useAuthStore } from '../../stores/authStore';
 import { libraryService } from '../../services/library';
 import { useAdaptiveLayout } from '../../hooks/useAdaptiveLayout';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
+
+const SettingsModal = lazy(() => import('../SettingsModal'));
+const LoginModal = lazy(() => import('../LoginModal'));
 
 export default function AppLayout() {
   const location = useLocation();
@@ -41,9 +42,18 @@ export default function AppLayout() {
 
   useEffect(() => {
     if (layout.isCompact && !currentTrack) {
-      libraryService.getInitialTrendingTracks().then(tracks => {
-        if (tracks.length > 0) {
-          loadTrack(tracks[0], tracks);
+      const cached = libraryService.readCachedHomeSnapshot();
+      const seedQueue = cached?.quick_picks?.length
+        ? cached.quick_picks
+        : cached?.trending || [];
+      if (seedQueue.length > 0) {
+        loadTrack(seedQueue[0], seedQueue);
+        return;
+      }
+      libraryService.getHomeSnapshot().then(snap => {
+        const q = snap?.quick_picks?.length ? snap.quick_picks : snap?.trending || [];
+        if (q.length > 0) {
+          loadTrack(q[0], q);
         }
       }).catch(() => {});
     }
@@ -154,8 +164,16 @@ export default function AppLayout() {
       <SWUpdateBanner />
 
       {/* Modals & Toasts */}
-      <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
-      <LoginModal isOpen={authModalOpen} initialTab={authModalTab} onClose={closeAuthModal} />
+      {isSettingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+        </Suspense>
+      )}
+      {authModalOpen && (
+        <Suspense fallback={null}>
+          <LoginModal isOpen={authModalOpen} initialTab={authModalTab} onClose={closeAuthModal} />
+        </Suspense>
+      )}
       <Toast />
     </div>
   );

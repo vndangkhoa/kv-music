@@ -11,11 +11,7 @@ export default defineConfig({
     plugins: [
         react(),
         VitePWA({
-            // 'prompt' shows the in-app "update available" banner so users
-            // always reach the latest build (a cache-first SW otherwise keeps
-            // serving the old bundle and the app looks "stuck on an old
-            // version" after every release).
-            registerType: 'prompt',
+            registerType: 'autoUpdate',
             includeAssets: [
                 'favicon.ico',
                 'favicon.svg',
@@ -26,7 +22,41 @@ export default defineConfig({
                 'og-image.png',
             ],
             workbox: {
+                skipWaiting: true,
+                clientsClaim: true,
+                cleanupOutdatedCaches: true,
                 navigateFallbackDenylist: [/^\/api\//],
+                runtimeCaching: [
+                    {
+                        urlPattern: ({ url }: { url: URL }) =>
+                            /^\/api\/(home|browse|charts|artists|new-releases|feed)/.test(url.pathname),
+                        handler: 'StaleWhileRevalidate',
+                        options: {
+                            cacheName: 'kv-api-swr',
+                            expiration: {
+                                maxEntries: 60,
+                                maxAgeSeconds: 86400,
+                            },
+                            cacheableResponse: {
+                                statuses: [0, 200],
+                            },
+                        },
+                    },
+                    {
+                        urlPattern: /^https:\/\/(i\.ytimg\.com|lh3\.googleusercontent\.com|yt3\.googleusercontent\.com|images\.unsplash\.com|ui-avatars\.com)\/.*/i,
+                        handler: 'CacheFirst',
+                        options: {
+                            cacheName: 'kv-artwork-cache',
+                            expiration: {
+                                maxEntries: 300,
+                                maxAgeSeconds: 604800,
+                            },
+                            cacheableResponse: {
+                                statuses: [0, 200],
+                            },
+                        },
+                    },
+                ],
             },
             manifest: {
                 id: '/',
@@ -201,6 +231,18 @@ export default defineConfig({
     resolve: {
         alias: {
             "@": path.resolve(__dirname, "./src"),
+        },
+    },
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+                    'vendor-motion': ['framer-motion'],
+                    'vendor-icons': ['lucide-react'],
+                    'vendor-plyr': ['plyr'],
+                },
+            },
         },
     },
     server: {

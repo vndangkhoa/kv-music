@@ -21,6 +21,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tower::service_fn;
 use tower_http::{
+    compression::CompressionLayer,
     cors::{Any, CorsLayer},
     services::ServeDir,
 };
@@ -46,6 +47,54 @@ fn resolve_static_dir() -> String {
         }
     }
     "static".to_string()
+}
+
+async fn cache_headers_middleware(req: Request, next: Next) -> Response {
+    let path = req.uri().path().to_string();
+    let mut res = next.run(req).await;
+
+    if !res.status().is_success() {
+        return res;
+    }
+
+    let cache_val = if path.starts_with("/assets/") {
+        Some("public, max-age=31536000, immutable")
+    } else if path == "/sw.js"
+        || path.starts_with("/workbox-")
+        || path == "/manifest.webmanifest"
+        || path == "/manifest.json"
+        || path == "/site.webmanifest"
+    {
+        Some("no-cache")
+    } else if path.starts_with("/icons/")
+        || path == "/favicon.ico"
+        || path == "/favicon.svg"
+        || path.starts_with("/favicon-")
+        || path == "/apple-touch-icon.png"
+        || path == "/icon.svg"
+        || path == "/icon-maskable.svg"
+        || path == "/logo.svg"
+        || path == "/mask-icon.svg"
+        || path == "/og-image.png"
+        || path.starts_with("/pwa-")
+    {
+        Some("public, max-age=86400, stale-while-revalidate=604800")
+    } else if matches!(
+        path.as_str(),
+        "/api/home" | "/api/browse" | "/api/charts" | "/api/artists" | "/api/new-releases"
+    ) {
+        Some("public, max-age=120, stale-while-revalidate=900")
+    } else {
+        None
+    };
+
+    if let Some(val) = cache_val {
+        if let Ok(hv) = axum::http::HeaderValue::from_str(val) {
+            res.headers_mut().insert(header::CACHE_CONTROL, hv);
+        }
+    }
+
+    res
 }
 
 async fn robots_txt_handler() -> impl IntoResponse {
@@ -318,6 +367,7 @@ async fn main() {
         ytm: YtmBridge::new(),
         index_html: index_html.clone(),
     });
+    api::init_home_snapshot_cache(app_state.clone());
 
     let cors = CorsLayer::new()
         .allow_origin(Any)
@@ -354,6 +404,7 @@ let app = Router::new()
         .route("/share/track/{id}", get(api::share_handler))
         .route("/api/download/{id}", get(api::download_handler))
         .route("/api/artist/info", get(api::artist_info_handler))
+        .route("/api/home", get(api::home_handler))
         .route("/api/browse", get(api::browse_handler))
         .route("/api/recommendations", get(api::recommendations_handler))
         .route("/api/lyrics", get(api::lyrics_handler))
@@ -392,6 +443,8 @@ let app = Router::new()
             ServeDir::new(&static_dir)
                 .fallback(spa_fallback),
         )
+        .layer(middleware::from_fn(cache_headers_middleware))
+        .layer(CompressionLayer::new())
         .layer(middleware::from_fn(bot_and_rate_guard))
         .layer(cors)
         .with_state(app_state);

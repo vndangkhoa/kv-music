@@ -8,7 +8,7 @@ import { useAuthStore } from './stores/authStore';
 // Route-level code splitting: each page becomes its own chunk so the initial
 // bundle (first paint) stays small. Discovery is eager (landing page),
 // everything else loads on navigation with a lightweight fallback.
-const Discovery = lazy(() => import('./pages/Discovery'));
+import Discovery from './pages/Discovery';
 const Search = lazy(() => import('./pages/Search'));
 const Library = lazy(() => import('./pages/Library'));
 const Playlist = lazy(() => import('./pages/Playlist'));

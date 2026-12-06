@@ -13,6 +13,15 @@ export interface AppChangelogEntry {
 
 export const APP_CHANGELOG: AppChangelogEntry[] = [
     {
+        version: '1.0.0-40',
+        date: '2026-12-06',
+        highlights: [
+            'Instant-on main page launch: cached Browse, Quick Picks, Trending & Artists paint on frame 1 with silent background updates',
+            'Added persistent warm /api/home snapshot, Brotli/Gzip response compression & long-lived immutable asset caching',
+            'Added PWA Workbox Stale-While-Revalidate caching for API feeds + Cache-First artwork & smaller code-split initial bundle',
+        ],
+    },
+    {
         version: '1.0.0-39',
         date: '2026-12-06',
         highlights: [

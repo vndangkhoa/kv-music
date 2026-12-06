@@ -1541,7 +1541,7 @@ fn collect_release_videos(value: &serde_json::Value, tracks: &mut Vec<crate::mod
 }
 
 // Real "Top Nghệ Sĩ Nổi Bật" (Top artists chart) from YouTube Music browse API
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct ArtistChartEntry {
     pub id: String,
     pub name: String,
@@ -1564,13 +1564,37 @@ fn chart_gl(region: &str) -> &'static str {
     }
 }
 
-pub async fn artists_handler(
-    State(state): State<Arc<AppState>>,
-    Query(params): Query<ArtistsQuery>,
-) -> impl IntoResponse {
-    let region = params.region.trim().to_lowercase();
-    let gl = chart_gl(&region);
+pub async fn fetch_artists_cached(
+    state: &AppState,
+    region: &str,
+) -> Result<Vec<ArtistChartEntry>, String> {
+    use std::collections::HashMap;
+    use std::sync::OnceLock;
+    use std::time::{Duration, Instant};
+    use tokio::sync::RwLock;
 
+    static ARTISTS_CACHE: OnceLock<RwLock<HashMap<String, (Instant, Vec<ArtistChartEntry>)>>> =
+        OnceLock::new();
+    let cache_map = ARTISTS_CACHE.get_or_init(|| RwLock::new(HashMap::new()));
+
+    let key = region.trim().to_lowercase();
+    let stale_fallback = {
+        let guard = cache_map.read().await;
+        if let Some((ts, list)) = guard.get(&key) {
+            if ts.elapsed() < Duration::from_secs(900) && !list.is_empty() {
+                return Ok(list.clone());
+            }
+            if !list.is_empty() {
+                Some(list.clone())
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    };
+
+    let gl = chart_gl(&key);
     let client = state.spotdl.yt_client();
 
     let body = serde_json::json!({
@@ -1598,17 +1622,43 @@ pub async fn artists_handler(
         .await
     {
         Ok(r) => r,
-        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"error": format!("Request failed: {}", e)}))),
+        Err(e) => {
+            if let Some(fb) = stale_fallback {
+                return Ok(fb);
+            }
+            return Err(format!("Request failed: {}", e));
+        }
     };
 
     let json: serde_json::Value = match res.json().await {
         Ok(j) => j,
-        Err(_) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"error": "Invalid response"}))),
+        Err(_) => {
+            if let Some(fb) = stale_fallback {
+                return Ok(fb);
+            }
+            return Err("Invalid response".to_string());
+        }
     };
 
     let artists = collect_artists_from_charts(&json);
+    if !artists.is_empty() {
+        let mut guard = cache_map.write().await;
+        guard.insert(key, (Instant::now(), artists.clone()));
+    } else if let Some(fb) = stale_fallback {
+        return Ok(fb);
+    }
 
-    (StatusCode::OK, Json(serde_json::json!({"artists": artists})))
+    Ok(artists)
+}
+
+pub async fn artists_handler(
+    State(state): State<Arc<AppState>>,
+    Query(params): Query<ArtistsQuery>,
+) -> impl IntoResponse {
+    match fetch_artists_cached(&state, &params.region).await {
+        Ok(artists) => (StatusCode::OK, Json(serde_json::json!({"artists": artists}))).into_response(),
+        Err(msg) => (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({"error": msg}))).into_response(),
+    }
 }
 
 // Walk the charts browse response for the "Top artists" section items
@@ -2185,5 +2235,265 @@ pub async fn update_check_handler() -> impl IntoResponse {
                 "error": "no versioned tags found on Docker Hub",
             })),
         ),
+    }
+}
+
+// ── Warm Home Snapshot Store (instant /api/home with persistent SWR) ─────────
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct HomeSnapshot {
+    pub country: String,
+    pub updated_at: i64,
+    pub browse: std::collections::HashMap<String, Vec<crate::models::StaticPlaylist>>,
+    pub quick_picks: Vec<crate::models::Track>,
+    pub trending: Vec<crate::models::Track>,
+    pub artists: Vec<ArtistChartEntry>,
+}
+
+struct HomeSnapshotEntry {
+    fetched_at: std::time::Instant,
+    snapshot: HomeSnapshot,
+}
+
+fn home_snapshot_store(
+) -> &'static tokio::sync::RwLock<std::collections::HashMap<String, HomeSnapshotEntry>> {
+    static STORE: std::sync::OnceLock<
+        tokio::sync::RwLock<std::collections::HashMap<String, HomeSnapshotEntry>>,
+    > = std::sync::OnceLock::new();
+    STORE.get_or_init(|| tokio::sync::RwLock::new(std::collections::HashMap::new()))
+}
+
+fn home_snapshot_file_path() -> &'static str {
+    if std::path::Path::new("/app/data").exists() {
+        "/app/data/home_snapshot_v1.json"
+    } else {
+        "data/home_snapshot_v1.json"
+    }
+}
+
+fn persist_home_snapshots_blocking(snapshots: std::collections::HashMap<String, HomeSnapshot>) {
+    let path = home_snapshot_file_path();
+    if let Some(parent) = std::path::Path::new(path).parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(json_str) = serde_json::to_string(&snapshots) {
+        let tmp = format!("{}.tmp", path);
+        if std::fs::write(&tmp, json_str).is_ok() {
+            let _ = std::fs::rename(&tmp, path);
+        }
+    }
+}
+
+async fn refresh_country_home_snapshot(state: Arc<AppState>, country: String) -> Option<HomeSnapshot> {
+    static IN_FLIGHT: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> =
+        std::sync::OnceLock::new();
+    let lock = IN_FLIGHT.get_or_init(|| std::sync::Mutex::new(std::collections::HashSet::new()));
+    {
+        let mut set = lock.lock().unwrap_or_else(|e| e.into_inner());
+        if !set.insert(country.clone()) {
+            return None;
+        }
+    }
+
+    let artist_region = match country.as_str() {
+        "US" | "GB" => "us",
+        "KR" => "kr",
+        _ => "vn",
+    };
+
+    let trending_url = match country.as_str() {
+        "US" => "https://music.youtube.com/playlist?list=OLAK5uy_kNWGJvgWVqlt5LsFDL9Sdluly4M8TvGkM",
+        "KR" => "https://music.youtube.com/playlist?list=OLAK5uy_kdG4yl_RFDiVHXaqZaSFX1Gqenh8A98pM",
+        _ => "https://music.youtube.com/playlist?list=PL4fGSI1pDJn57DkisEwlIpcs9FAt5yudJ",
+    };
+
+    let state_browse = state.clone();
+    let country_browse = country.clone();
+    let state_charts = state.clone();
+    let state_artists = state.clone();
+
+    let (browse_map, chart_res, artists_res) = tokio::join!(
+        async move {
+            state_browse.spotdl.ensure_country_cached(&country_browse).await;
+            let cache = state_browse.spotdl.browse_cache.read().await;
+            cache
+                .get(&country_browse)
+                .cloned()
+                .unwrap_or_else(|| cache.get("VN").cloned().unwrap_or_default())
+        },
+        state_charts.spotdl.fetch_chart_tracks(trending_url, 30),
+        fetch_artists_cached(&state_artists, artist_region),
+    );
+
+    let mut chart_tracks = chart_res.unwrap_or_default();
+    let artists = artists_res.unwrap_or_default();
+
+    // Also warm Vietnam Trending 20 chart into SpotdlService search cache quietly
+    if country == "VN" {
+        let _ = state
+            .spotdl
+            .fetch_chart_tracks(
+                "https://music.youtube.com/playlist?list=OLAK5uy_lEos0zuYBvGC9C0FSGG3pZ6gO4a82P6zg",
+                25,
+            )
+            .await;
+    }
+
+    if chart_tracks.is_empty() {
+        if let Ok(fb) = state
+            .spotdl
+            .search_tracks(if country == "VN" { "V-Pop top hits" } else { "Top hits" })
+            .await
+        {
+            chart_tracks = fb;
+        }
+    }
+
+    let quick_picks: Vec<_> = chart_tracks.iter().take(20).cloned().collect();
+    let trending: Vec<_> = chart_tracks.into_iter().take(12).collect();
+
+    let now_unix = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+
+    let snap = HomeSnapshot {
+        country: country.clone(),
+        updated_at: now_unix,
+        browse: browse_map,
+        quick_picks,
+        trending,
+        artists,
+    };
+
+    let should_persist = !snap.browse.is_empty() || !snap.quick_picks.is_empty();
+    let disk_copy = if should_persist {
+        let mut store = home_snapshot_store().write().await;
+        store.insert(
+            country.clone(),
+            HomeSnapshotEntry {
+                fetched_at: std::time::Instant::now(),
+                snapshot: snap.clone(),
+            },
+        );
+        let mut out = std::collections::HashMap::new();
+        for (k, v) in store.iter() {
+            out.insert(k.clone(), v.snapshot.clone());
+        }
+        Some(out)
+    } else {
+        None
+    };
+
+    if let Some(map) = disk_copy {
+        let _ = tokio::task::spawn_blocking(move || persist_home_snapshots_blocking(map)).await;
+    }
+
+    {
+        let mut set = lock.lock().unwrap_or_else(|e| e.into_inner());
+        set.remove(&country);
+    }
+
+    Some(snap)
+}
+
+pub fn init_home_snapshot_cache(state: Arc<AppState>) {
+    // Synchronously hydrate from persistent volume on boot so first request never blocks.
+    let path = home_snapshot_file_path();
+    if let Ok(raw) = std::fs::read_to_string(path) {
+        if let Ok(saved) = serde_json::from_str::<std::collections::HashMap<String, HomeSnapshot>>(&raw) {
+            let loaded_count = saved.len();
+            if let Ok(mut store) = home_snapshot_store().try_write() {
+                // Mark booted disk snapshot slightly stale so background refresh refreshes once cleanly,
+                // while still serving immediately for any client opening the page.
+                let stale_instant = std::time::Instant::now()
+                    .checked_sub(std::time::Duration::from_secs(720))
+                    .unwrap_or_else(std::time::Instant::now);
+                for (country, snap) in saved {
+                    store.insert(
+                        country,
+                        HomeSnapshotEntry {
+                            fetched_at: stale_instant,
+                            snapshot: snap,
+                        },
+                    );
+                }
+                println!("[HomeSnapshot] Loaded {} cached country snapshot(s) from {}", loaded_count, path);
+            }
+        }
+    }
+
+    // Background warmer: keep default VN snapshot hot every 15 minutes
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        loop {
+            let _ = refresh_country_home_snapshot(state.clone(), "VN".to_string()).await;
+            tokio::time::sleep(std::time::Duration::from_secs(900)).await;
+        }
+    });
+}
+
+pub async fn home_handler(
+    State(state): State<Arc<AppState>>,
+    Query(params): Query<BrowseQuery>,
+    headers: axum::http::HeaderMap,
+) -> impl IntoResponse {
+    let country = resolve_country(&params, &headers);
+    let ttl = std::time::Duration::from_secs(900);
+
+    let (exact_hit, is_fresh, fallback_hit) = {
+        let store = home_snapshot_store().read().await;
+        let exact = store.get(&country).map(|e| (e.snapshot.clone(), e.fetched_at.elapsed() < ttl));
+        let fb = if exact.is_none() && country != "VN" {
+            store.get("VN").map(|e| e.snapshot.clone())
+        } else {
+            None
+        };
+        (exact.as_ref().map(|x| x.0.clone()), exact.as_ref().map(|x| x.1).unwrap_or(false), fb)
+    };
+
+    if let Some(snap) = exact_hit {
+        if !is_fresh {
+            let st = state.clone();
+            let c = country.clone();
+            tokio::spawn(async move {
+                let _ = refresh_country_home_snapshot(st, c).await;
+            });
+        }
+        return (StatusCode::OK, Json(snap)).into_response();
+    }
+
+    if let Some(fb) = fallback_hit {
+        let st = state.clone();
+        let c = country.clone();
+        tokio::spawn(async move {
+            let _ = refresh_country_home_snapshot(st, c).await;
+        });
+        return (StatusCode::OK, Json(fb)).into_response();
+    }
+
+    // Completely cold boot (no disk snapshot yet)
+    match refresh_country_home_snapshot(state.clone(), country.clone()).await {
+        Some(snap) => (StatusCode::OK, Json(snap)).into_response(),
+        None => {
+            // Another request is refreshing in-flight; wait briefly then return empty/fallback
+            tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+            let store = home_snapshot_store().read().await;
+            if let Some(entry) = store.get(&country).or_else(|| store.get("VN")) {
+                return (StatusCode::OK, Json(entry.snapshot.clone())).into_response();
+            }
+            (
+                StatusCode::OK,
+                Json(HomeSnapshot {
+                    country,
+                    updated_at: 0,
+                    browse: std::collections::HashMap::new(),
+                    quick_picks: Vec::new(),
+                    trending: Vec::new(),
+                    artists: Vec::new(),
+                }),
+            )
+                .into_response()
+        }
     }
 }

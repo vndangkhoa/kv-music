@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -15,8 +15,9 @@ import type { Track } from '../../types';
 import CoverImage from '../CoverImage';
 import Lyrics from '../Lyrics';
 import DownloadMenu from '../DownloadMenu';
-import VideoPlayer from '../VideoPlayer';
 import AddToPlaylistModal from '../AddToPlaylistModal';
+
+const VideoPlayer = lazy(() => import('../VideoPlayer'));
 
 type PlayerPageTab = 'upnext' | 'lyrics' | 'related';
 
@@ -291,19 +292,21 @@ export default function PlayerBar() {
                   </div>
                 ) : isYouTubeVideoId(currentTrack.id) ? (
                   <div className="w-full max-w-[680px] aspect-video rounded-2xl overflow-hidden bg-black relative shadow-2xl border border-[var(--apple-separator)]">
-                    <VideoPlayer
-                      videoId={currentTrack.id}
-                      isPlaying={isPlaying}
-                      onPlay={() => {
-                        if (!isPlaying) togglePlay();
-                      }}
-                      onPause={() => {
-                        if (isPlaying) togglePlay();
-                      }}
-                      onEnded={nextTrack}
-                      onTimeUpdate={(t) => setProgress(t)}
-                      className="w-full h-full"
-                    />
+                    <Suspense fallback={<div className="w-full h-full bg-black/60 animate-pulse" />}>
+                      <VideoPlayer
+                        videoId={currentTrack.id}
+                        isPlaying={isPlaying}
+                        onPlay={() => {
+                          if (!isPlaying) togglePlay();
+                        }}
+                        onPause={() => {
+                          if (isPlaying) togglePlay();
+                        }}
+                        onEnded={nextTrack}
+                        onTimeUpdate={(t) => setProgress(t)}
+                        className="w-full h-full"
+                      />
+                    </Suspense>
                   </div>
                 ) : (
                   <div className="w-full max-w-[680px] aspect-video rounded-2xl overflow-hidden bg-[var(--apple-bg-secondary)] relative shadow-2xl border border-[var(--apple-separator)] flex items-center justify-center">

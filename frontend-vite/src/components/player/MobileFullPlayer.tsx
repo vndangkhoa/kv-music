@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence, PanInfo } from 'framer-motion';
 import {
   ChevronDown, ThumbsUp, ThumbsDown, Share2, ListPlus, Download, Check,
@@ -14,9 +14,10 @@ import { libraryService } from '../../services/library';
 import type { Track } from '../../types';
 import CoverImage from '../CoverImage';
 import Lyrics from '../Lyrics';
-import VideoPlayer from '../VideoPlayer';
 import BottomSheet from '../BottomSheet';
 import AddToPlaylistModal from '../AddToPlaylistModal';
+
+const VideoPlayer = lazy(() => import('../VideoPlayer'));
 
 type SheetTab = 'upnext' | 'lyrics' | 'related';
 
@@ -274,19 +275,21 @@ export default function MobileFullPlayer() {
                   </AnimatePresence>
                 ) : isYouTubeVideoId(currentTrack.id) ? (
                   <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black relative shadow-2xl border border-[var(--apple-separator)]">
-                    <VideoPlayer
-                      videoId={currentTrack.id}
-                      isPlaying={isPlaying}
-                      onPlay={() => {
-                        if (!isPlaying) togglePlay();
-                      }}
-                      onPause={() => {
-                        if (isPlaying) togglePlay();
-                      }}
-                      onEnded={nextTrack}
-                      onTimeUpdate={(t) => setProgress(t)}
-                      className="w-full h-full"
-                    />
+                    <Suspense fallback={<div className="w-full h-full bg-black/60 animate-pulse" />}>
+                      <VideoPlayer
+                        videoId={currentTrack.id}
+                        isPlaying={isPlaying}
+                        onPlay={() => {
+                          if (!isPlaying) togglePlay();
+                        }}
+                        onPause={() => {
+                          if (isPlaying) togglePlay();
+                        }}
+                        onEnded={nextTrack}
+                        onTimeUpdate={(t) => setProgress(t)}
+                        className="w-full h-full"
+                      />
+                    </Suspense>
                   </div>
                 ) : (
                   <div className="w-full aspect-video rounded-2xl overflow-hidden bg-[var(--apple-bg-secondary)] relative shadow-2xl border border-[var(--apple-separator)] flex items-center justify-center">

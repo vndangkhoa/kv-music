@@ -151,11 +151,104 @@ const apiFetch = async (
 };
 
 const LIST_CACHE_TTL_MS = 15 * 60 * 1000;
+const HOME_SNAPSHOT_CACHE_KEY = 'kv_home_snapshot_v1';
+
+export interface HomeArtistEntry {
+    id: string;
+    name: string;
+    photo?: string;
+    region: string;
+    rank: number;
+    followers: string;
+    topTrack: string;
+}
+
+export interface HomeSnapshotData {
+    country: string;
+    updated_at: number;
+    browse: Record<string, StaticPlaylist[]>;
+    quick_picks: Track[];
+    trending: Track[];
+    artists: HomeArtistEntry[];
+}
+
+let memoryHomeSnapshot: HomeSnapshotData | null = null;
 const memoryChartsCache = new Map<string, { ts: number; tracks: Track[] }>();
-const memoryArtistsCache = new Map<
-    string,
-    { ts: number; artists: Array<{ id: string; name: string; photo?: string; region: string; rank: number; followers: string; topTrack: string }> }
->();
+const memoryArtistsCache = new Map<string, { ts: number; artists: HomeArtistEntry[] }>();
+
+function mapArtistEntries(
+    raw: Array<{ id?: string; name: string; photo?: string; followers?: string; region?: string; rank?: number; topTrack?: string }>,
+    region: string
+): HomeArtistEntry[] {
+    return (raw || []).map((art, index) => {
+        const avatarUrl =
+            art.photo ||
+            `https://ui-avatars.com/api/?name=${encodeURIComponent(art.name)}&background=00a8ff&color=fff&size=128&rounded=true&bold=true`;
+        return {
+            id:
+                art.id && art.id.startsWith('artist-')
+                    ? art.id
+                    : `artist-${art.name.replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g, '-').toLowerCase()}`,
+            name: art.name,
+            photo: avatarUrl,
+            region: art.region || region,
+            rank: typeof art.rank === 'number' ? art.rank : index + 1,
+            followers: (art.followers || '').replace(/\s*subscribers?/i, '').trim(),
+            topTrack: art.topTrack || '',
+        };
+    });
+}
+
+function normalizeHomeTracks(tracks?: Track[]): Track[] {
+    if (!Array.isArray(tracks)) return [];
+    return tracks.map((t) => ({
+        ...t,
+        url: t.url && t.url.startsWith('/') ? t.url : `${streamUrl(t.id)}`,
+    }));
+}
+
+function normalizeHomePayload(raw: any): HomeSnapshotData | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const country = typeof raw.country === 'string' && raw.country ? raw.country : 'VN';
+    const artistRegion = country === 'US' || country === 'GB' ? 'us' : country === 'KR' ? 'kr' : 'vn';
+    const browse = raw.browse && typeof raw.browse === 'object' ? (raw.browse as Record<string, StaticPlaylist[]>) : {};
+    const quick_picks = normalizeHomeTracks(raw.quick_picks);
+    const trending = normalizeHomeTracks(raw.trending);
+    const artists = mapArtistEntries(raw.artists || [], artistRegion);
+    if (Object.keys(browse).length === 0 && quick_picks.length === 0 && artists.length === 0) {
+        return null;
+    }
+    return {
+        country,
+        updated_at: typeof raw.updated_at === 'number' ? raw.updated_at : Date.now(),
+        browse,
+        quick_picks,
+        trending,
+        artists,
+    };
+}
+
+function persistHomeSnapshot(snap: HomeSnapshotData): void {
+    memoryHomeSnapshot = snap;
+    try {
+        safeStorage.setItem(HOME_SNAPSHOT_CACHE_KEY, JSON.stringify(snap));
+        if (Object.keys(snap.browse).length > 0) {
+            safeStorage.setItem('nct_browse_cache_v1', JSON.stringify(snap.browse));
+        }
+        const now = Date.now();
+        if (snap.quick_picks.length > 0) {
+            memoryChartsCache.set('trending', { ts: now, tracks: snap.quick_picks });
+            safeStorage.setItem('kv_charts_cache_v1_trending', JSON.stringify({ ts: now, tracks: snap.quick_picks }));
+        }
+        if (snap.artists.length > 0) {
+            const r = snap.artists[0].region || 'vn';
+            memoryArtistsCache.set(r, { ts: now, artists: snap.artists });
+            safeStorage.setItem(`kv_artists_cache_v1_${r}`, JSON.stringify({ ts: now, artists: snap.artists }));
+        }
+    } catch {
+        /* ignore storage quota errors */
+    }
+}
 
 const CACHE_KEY_INITIAL = 'initial_tracks_cache_v1';
 const prefetchedTrackIds = new Set<string>();
@@ -290,13 +383,10 @@ export const libraryService = {
         ];
         // Pick 2-3 random queries for more variety
         const shuffledQueries = queries.sort(() => Math.random() - 0.5);
-        const selectedQueries = shuffledQueries.slice(0, 2 + Math.floor(Math.random() * 2));
-        
-        let allTracks: Track[] = [];
-        for (const query of selectedQueries) {
-            const tracks = await this.search(query);
-            allTracks = [...allTracks, ...tracks];
-        }
+        const selectedQueries = shuffledQueries.slice(0, 2);
+
+        const batches = await Promise.all(selectedQueries.map(q => this.search(q).catch(() => [] as Track[])));
+        let allTracks: Track[] = batches.flat();
         
         // Deduplicate by id
         const seen = new Set<string>();
@@ -315,6 +405,70 @@ export const libraryService = {
         }
 
         return allTracks;
+    },
+
+    readCachedHomeSnapshot(): HomeSnapshotData | null {
+        if (memoryHomeSnapshot) return memoryHomeSnapshot;
+        try {
+            const raw = safeStorage.getItem(HOME_SNAPSHOT_CACHE_KEY);
+            if (raw) {
+                const parsed = normalizeHomePayload(JSON.parse(raw));
+                if (parsed) {
+                    memoryHomeSnapshot = parsed;
+                    return parsed;
+                }
+            }
+            // Fallback seed from legacy browse cache if present before first /api/home write
+            const legacyBrowse = safeStorage.getItem('nct_browse_cache_v1');
+            const legacyCharts = safeStorage.getItem('kv_charts_cache_v1_trending');
+            const legacyArtists = safeStorage.getItem('kv_artists_cache_v1_vn');
+            const browse = legacyBrowse ? (JSON.parse(legacyBrowse) as Record<string, StaticPlaylist[]>) : {};
+            const qp = legacyCharts ? normalizeHomeTracks(JSON.parse(legacyCharts)?.tracks) : [];
+            const arts = legacyArtists ? mapArtistEntries(JSON.parse(legacyArtists)?.artists || [], 'vn') : [];
+            if (Object.keys(browse).length > 0 || qp.length > 0 || arts.length > 0) {
+                const synth: HomeSnapshotData = {
+                    country: getUserCountry(),
+                    updated_at: Date.now(),
+                    browse,
+                    quick_picks: qp,
+                    trending: qp.slice(0, 12),
+                    artists: arts,
+                };
+                memoryHomeSnapshot = synth;
+                return synth;
+            }
+        } catch {
+            /* ignore */
+        }
+        return null;
+    },
+
+    async getHomeSnapshot(forceNetwork = false): Promise<HomeSnapshotData | null> {
+        if (!forceNetwork && typeof window !== 'undefined') {
+            const earlyPromise = (window as { __KV_HOME_PROMISE__?: Promise<unknown> }).__KV_HOME_PROMISE__;
+            if (earlyPromise) {
+                delete (window as { __KV_HOME_PROMISE__?: Promise<unknown> }).__KV_HOME_PROMISE__;
+                try {
+                    const rawEarly = await earlyPromise;
+                    const normalized = normalizeHomePayload(rawEarly);
+                    if (normalized) {
+                        persistHomeSnapshot(normalized);
+                        return normalized;
+                    }
+                } catch {
+                    /* fallback to standard fetch */
+                }
+            }
+        }
+
+        const country = getUserCountry();
+        const res = await apiFetch(`/home?country=${encodeURIComponent(country)}`, 15000, 1);
+        const normalized = normalizeHomePayload(res);
+        if (normalized) {
+            persistHomeSnapshot(normalized);
+            return normalized;
+        }
+        return this.readCachedHomeSnapshot();
     },
 
     async getBrowseContent(): Promise<Record<string, StaticPlaylist[]>> {

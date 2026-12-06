@@ -3,11 +3,10 @@ import { Link } from 'react-router-dom';
 import { Play } from 'lucide-react';
 import { usePlayerStore } from '../stores/playerStore';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
-import { libraryService } from '../services/library';
+import { libraryService, type HomeArtistEntry } from '../services/library';
 import { Track, StaticPlaylist } from '../types';
 import TrackRow, { YtmCarousel, YtmMediaCard } from '../components/TrackRow';
 import Skeleton, { TrackRowSkeleton } from '../components/Skeleton';
-import { safeStorage } from '../utils/safeStorage';
 import { useAdaptiveLayout } from '../hooks/useAdaptiveLayout';
 
 const MOOD_CHIPS = [
@@ -31,91 +30,107 @@ const ARTIST_REGIONS: { label: ArtistRegionChip; apiRegion: 'vn' | 'us' | 'kr' |
   { label: 'GB', apiRegion: 'cn' },
 ];
 
-interface ArtistChartItem {
-  id: string;
-  name: string;
-  photo?: string;
-  region: string;
-  rank: number;
-  followers: string;
-  topTrack: string;
-}
-
 export default function Discovery() {
   const layout = useAdaptiveLayout();
-  const [browseData, setBrowseData] = useState<Record<string, StaticPlaylist[]>>({});
-  const [loading, setLoading] = useState(true);
+  const [initialCache] = useState(() => libraryService.readCachedHomeSnapshot());
+
+  const [browseData, setBrowseData] = useState<Record<string, StaticPlaylist[]>>(
+    () => initialCache?.browse || {}
+  );
+  const [loading, setLoading] = useState<boolean>(
+    () => !initialCache || Object.keys(initialCache.browse || {}).length === 0
+  );
 
   const [selectedMood, setSelectedMood] = useState<string>('All');
-  const [defaultQuickPicks, setDefaultQuickPicks] = useState<Track[]>([]);
-  const [quickPicks, setQuickPicks] = useState<Track[]>([]);
-  const [quickPicksLoading, setQuickPicksLoading] = useState(true);
+  const [defaultQuickPicks, setDefaultQuickPicks] = useState<Track[]>(
+    () => initialCache?.quick_picks || []
+  );
+  const [quickPicks, setQuickPicks] = useState<Track[]>(
+    () => initialCache?.quick_picks || []
+  );
+  const [quickPicksLoading, setQuickPicksLoading] = useState<boolean>(
+    () => !initialCache || (initialCache.quick_picks || []).length === 0
+  );
 
-  const [trendingTracks, setTrendingTracks] = useState<Track[]>([]);
-  const [trendingLoading, setTrendingLoading] = useState(true);
+  const [trendingTracks, setTrendingTracks] = useState<Track[]>(
+    () => (initialCache?.trending?.length ? initialCache.trending.slice(0, 10) : (initialCache?.quick_picks || []).slice(0, 10))
+  );
+  const [trendingLoading, setTrendingLoading] = useState<boolean>(
+    () => !initialCache || ((initialCache.trending || []).length === 0 && (initialCache.quick_picks || []).length === 0)
+  );
 
   const [artistRegion, setArtistRegion] = useState<ArtistRegionChip>('VN');
-  const [artists, setArtists] = useState<ArtistChartItem[]>([]);
-  const [artistsLoading, setArtistsLoading] = useState(true);
+  const [artists, setArtists] = useState<HomeArtistEntry[]>(
+    () => (initialCache?.artists || []).slice(0, 12)
+  );
+  const [artistsLoading, setArtistsLoading] = useState<boolean>(
+    () => !initialCache || (initialCache.artists || []).length === 0
+  );
 
   const playTrack = usePlayerStore(s => s.playTrack);
   const playHistory = usePlayerStore(s => s.playHistory);
 
-  const loadBrowse = async () => {
+  const syncHomeSnapshot = async (forceNetwork = false) => {
     try {
-      const data = await libraryService.getBrowseContent();
-      setBrowseData(data);
-      safeStorage.setItem('nct_browse_cache_v1', JSON.stringify(data));
+      const snap = await libraryService.getHomeSnapshot(forceNetwork);
+      if (snap) {
+        if (Object.keys(snap.browse).length > 0) {
+          setBrowseData(snap.browse);
+          setLoading(false);
+        }
+        const picks = snap.quick_picks.length > 0 ? snap.quick_picks : snap.trending;
+        if (picks.length > 0) {
+          setDefaultQuickPicks(picks);
+          setQuickPicks((prev) => (selectedMood === 'All' || prev.length === 0 ? picks : prev));
+          setQuickPicksLoading(false);
+        }
+        const trend = snap.trending.length > 0 ? snap.trending : picks;
+        if (trend.length > 0) {
+          setTrendingTracks(trend.slice(0, 10));
+          setTrendingLoading(false);
+        }
+        if (snap.artists.length > 0 && artistRegion === 'VN') {
+          setArtists(snap.artists.slice(0, 12));
+          setArtistsLoading(false);
+        }
+        return;
+      }
     } catch (e) {
-      console.error('browse load error', e);
-    } finally {
-      setLoading(false);
+      console.error('home snapshot sync error', e);
     }
-  };
 
-  const loadChartsAndPicks = async () => {
-    setTrendingLoading(true);
-    setQuickPicksLoading(true);
+    // Legacy fallback if /api/home is unavailable
     try {
-      const charts = await libraryService.getCharts('trending').catch(() => [] as Track[]);
+      const [browse, charts] = await Promise.all([
+        libraryService.getBrowseContent().catch(() => ({} as Record<string, StaticPlaylist[]>)),
+        libraryService.getCharts('trending').catch(() => [] as Track[]),
+      ]);
+      if (Object.keys(browse).length > 0) {
+        setBrowseData(browse);
+      }
       if (charts.length > 0) {
         setTrendingTracks(charts.slice(0, 10));
         setDefaultQuickPicks(charts.slice(0, 20));
-        setQuickPicks((prev) => (selectedMood === 'All' && prev.length === 0 ? charts.slice(0, 20) : prev));
-        setTrendingLoading(false);
-        setQuickPicksLoading(false);
-      }
-
-      const initial = await libraryService.getInitialTrendingTracks().catch(() => [] as Track[]);
-      const seen = new Set<string>();
-      const merged: Track[] = [];
-      for (const t of [...initial, ...charts]) {
-        if (t?.id && !seen.has(t.id)) {
-          seen.add(t.id);
-          merged.push(t);
-        }
-      }
-      if (merged.length > 0) {
-        const picks = merged.slice(0, 20);
-        setDefaultQuickPicks(picks);
         if (selectedMood === 'All') {
-          setQuickPicks(picks);
+          setQuickPicks(charts.slice(0, 20));
         }
       }
-    } catch (e) {
-      console.error('charts load error', e);
     } finally {
-      setTrendingLoading(false);
+      setLoading(false);
       setQuickPicksLoading(false);
+      setTrendingLoading(false);
+      setArtistsLoading(false);
     }
   };
 
-  const loadArtists = async (regionChip: ArtistRegionChip) => {
-    setArtistsLoading(true);
+  const loadArtists = async (regionChip: ArtistRegionChip, showSpinner = true) => {
+    if (showSpinner) setArtistsLoading(true);
     const mapped = ARTIST_REGIONS.find(r => r.label === regionChip)?.apiRegion || 'vn';
     try {
       const list = await libraryService.getArtists(mapped);
-      setArtists(list.slice(0, 12));
+      if (list.length > 0) {
+        setArtists(list.slice(0, 12));
+      }
     } catch (e) {
       console.error('artists load error', e);
     } finally {
@@ -124,26 +139,25 @@ export default function Discovery() {
   };
 
   const { containerRef, pullProps, indicator } = usePullToRefresh(async () => {
-    await Promise.all([loadBrowse(), loadChartsAndPicks(), loadArtists(artistRegion)]);
+    await Promise.all([
+      syncHomeSnapshot(true),
+      artistRegion !== 'VN' ? loadArtists(artistRegion, false) : Promise.resolve(),
+    ]);
   });
 
   useEffect(() => {
-    const cached = safeStorage.getItem('nct_browse_cache_v1');
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached);
-        setBrowseData(parsed);
-        setLoading(false);
-      } catch {
-        /* ignore */
-      }
-    }
-    loadBrowse();
-    loadChartsAndPicks();
+    void syncHomeSnapshot(false);
   }, []);
 
   useEffect(() => {
-    loadArtists(artistRegion);
+    // Initial 'VN' artists are hydrated & updated via syncHomeSnapshot unless empty
+    if (artistRegion === 'VN') {
+      if ((initialCache?.artists || []).length === 0) {
+        void loadArtists('VN', true);
+      }
+      return;
+    }
+    void loadArtists(artistRegion, true);
   }, [artistRegion]);
 
   const handleMoodSelect = async (label: string, query: string) => {

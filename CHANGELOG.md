@@ -4,6 +4,14 @@ All notable changes to KV Music will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.5] / [Docker 1.0.0-40] - 2026-12-06
+
+### Changed
+- **Instant-On Main Page Load, Warm `/api/home` Snapshot & SWR Caching (`backend-rust`, `frontend-vite`)**:
+  - **Backend Warm Snapshot & Compression (`api.rs`, `main.rs`, `Cargo.toml`)**: Added persistent `/api/home` snapshot endpoint (`/app/data/home_snapshot_v1.json`) hydrated synchronously on startup and refreshed in the background every 15 minutes, 15-minute TTL cache inside `artists_handler`, `tower-http` Brotli + Gzip compression layer, and proper `Cache-Control` headers (`immutable` for hashed `/assets/`, `no-cache` for HTML/SW, `stale-while-revalidate` for API feeds).
+  - **Zero-Skeleton Instant Hydration (`Discovery.tsx`, `library.ts`, `index.html`, `AppLayout.tsx`)**: Synchronously hydrates Browse, Quick Picks, Trending, and Top Artists from `localStorage` (`kv_home_snapshot_v1`) on frame 1 with silent background updates (never clearing populated content back to skeletons), pre-fires `/api/home` in `<head>`, and preconnects artwork CDNs.
+  - **Bundle Splitting & Workbox SWR (`vite.config.ts`, `App.tsx`, `PlayerBar.tsx`, `MobileFullPlayer.tsx`, `SWUpdateBanner.tsx`)**: Eager-loaded `Discovery` landing route, code-split `plyr`/`VideoPlayer`, `SettingsModal`, `LoginModal`, and `vendor-*` chunks, and enabled `autoUpdate` Service Worker with Workbox `StaleWhileRevalidate` for `/api/*` and `CacheFirst` for album/artist artwork.
+
 ## [1.3.4] / [Docker 1.0.0-39] - 2026-12-06
 
 ### Fixed

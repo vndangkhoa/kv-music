@@ -25,6 +25,28 @@
   <link rel="shortcut icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="mask-icon" href="/mask-icon.svg" color="#FF5500" />
+  <link rel="preconnect" href="https://i.ytimg.com" crossorigin />
+  <link rel="preconnect" href="https://yt3.googleusercontent.com" crossorigin />
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
+  <style>
+    html, body { background: #F5F5F7; margin: 0; }
+    @media (prefers-color-scheme: dark) {
+      html, body { background: #0A0A0C; }
+    }
+  </style>
+  <script>
+    (function () {
+      try {
+        if (location.pathname === '/') {
+          var c = localStorage.getItem('user_country') || 'VN';
+          if (c.length !== 2) c = 'VN';
+          window.__KV_HOME_PROMISE__ = fetch('/api/home?country=' + encodeURIComponent(c))
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 
 <body>
