@@ -4,6 +4,13 @@ All notable changes to KV Music will be documented in this file.
 
 ## [Unreleased]
 
+## [1.3.7] / [Docker 1.0.0-42] - 2026-12-07
+
+### Fixed
+- **Unique, Non-Repeating Home Page Shelves (`Discovery.tsx`, `api.rs`, `spotdl.rs`)**:
+  - **Root Cause Fix (`Discovery.tsx`)**: Replaced `Object.values(browseData).flat().slice(0, 12)` in `Mixed For You` (which previously cloned the first HashMap category directly above that same category's shelf) with deterministic curated shelf ordering and round-robin cross-category sampling across ordered genres backed by shared global `id`, normalized title, and artwork URL deduplication sets so zero cards repeat within or across `Mixed For You` and any Browse shelf below it.
+  - **Distinct `Quick Picks` vs `Trending` (`api.rs`, `spotdl.rs`, `Discovery.tsx`)**: Captured the separate Vietnam Trending 20 chart into the `/api/home` snapshot `trending` slice (filtering out tracks already displayed in `Quick Picks`), deduplicated tracks and Browse playlists/artwork per shelf on the backend, and added client-side overlap filtering for `visibleTrendingTracks`.
+
 ## [1.3.6] / [Docker 1.0.0-41] - 2026-12-06
 
 ### Fixed

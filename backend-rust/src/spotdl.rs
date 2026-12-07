@@ -1046,8 +1046,23 @@ impl SpotdlService {
 
         let mut all_data: HashMap<String, Vec<StaticPlaylist>> = HashMap::new();
         for (category, items) in category_results {
-            if !items.is_empty() {
-                all_data.insert(category.to_string(), items);
+            let mut seen_ids: HashSet<String> = HashSet::new();
+            let mut seen_titles: HashSet<String> = HashSet::new();
+            let mut seen_covers: HashSet<String> = HashSet::new();
+            let mut deduped = Vec::with_capacity(items.len());
+            for item in items {
+                let norm_title = item.title.trim().to_lowercase();
+                let cover_key = item.cover_url.as_deref().unwrap_or("").trim().to_string();
+                if !seen_ids.insert(item.id.clone()) || !seen_titles.insert(norm_title) {
+                    continue;
+                }
+                if !cover_key.is_empty() && !seen_covers.insert(cover_key) {
+                    continue;
+                }
+                deduped.push(item);
+            }
+            if !deduped.is_empty() {
+                all_data.insert(category.to_string(), deduped);
             }
         }
 

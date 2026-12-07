@@ -13,6 +13,14 @@ export interface AppChangelogEntry {
 
 export const APP_CHANGELOG: AppChangelogEntry[] = [
     {
+        version: '1.0.0-42',
+        date: '2026-12-07',
+        highlights: [
+            'Fixed Mixed For You repeating the same playlists shown in Browse shelves below it',
+            'Enforced curated shelf ordering and global deduplication across Mixed For You, Browse shelves, Quick Picks, and Trending',
+        ],
+    },
+    {
         version: '1.0.0-41',
         date: '2026-12-06',
         highlights: [

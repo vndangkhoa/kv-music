@@ -2284,6 +2284,46 @@ fn persist_home_snapshots_blocking(snapshots: std::collections::HashMap<String, 
     }
 }
 
+fn dedupe_tracks(tracks: Vec<crate::models::Track>) -> Vec<crate::models::Track> {
+    let mut seen_ids = std::collections::HashSet::new();
+    let mut seen_keys = std::collections::HashSet::new();
+    let mut out = Vec::with_capacity(tracks.len());
+    for t in tracks {
+        let meta_key = format!("{}|{}", t.title.trim().to_lowercase(), t.artist.trim().to_lowercase());
+        if seen_ids.insert(t.id.clone()) && seen_keys.insert(meta_key) {
+            out.push(t);
+        }
+    }
+    out
+}
+
+fn dedupe_browse_map(
+    browse_map: std::collections::HashMap<String, Vec<crate::models::StaticPlaylist>>,
+) -> std::collections::HashMap<String, Vec<crate::models::StaticPlaylist>> {
+    let mut out = std::collections::HashMap::with_capacity(browse_map.len());
+    for (cat, items) in browse_map {
+        let mut seen_ids = std::collections::HashSet::new();
+        let mut seen_titles = std::collections::HashSet::new();
+        let mut seen_covers = std::collections::HashSet::new();
+        let mut deduped = Vec::with_capacity(items.len());
+        for item in items {
+            let norm_title = item.title.trim().to_lowercase();
+            let cover = item.cover_url.as_deref().unwrap_or("").trim().to_string();
+            if !seen_ids.insert(item.id.clone()) || !seen_titles.insert(norm_title) {
+                continue;
+            }
+            if !cover.is_empty() && !seen_covers.insert(cover) {
+                continue;
+            }
+            deduped.push(item);
+        }
+        if !deduped.is_empty() {
+            out.insert(cat, deduped);
+        }
+    }
+    out
+}
+
 async fn refresh_country_home_snapshot(state: Arc<AppState>, country: String) -> Option<HomeSnapshot> {
     static IN_FLIGHT: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> =
         std::sync::OnceLock::new();
@@ -2312,25 +2352,31 @@ async fn refresh_country_home_snapshot(state: Arc<AppState>, country: String) ->
     let state_charts = state.clone();
     let state_artists = state.clone();
 
-    let (browse_map, chart_res, artists_res) = tokio::join!(
+    let (raw_browse_map, chart_res, artists_res) = tokio::join!(
         state_browse.spotdl.ensure_country_loaded(&country_browse),
         state_charts.spotdl.fetch_chart_tracks(trending_url, 30),
         fetch_artists_cached(&state_artists, artist_region),
     );
 
-    let mut chart_tracks = chart_res.unwrap_or_default();
+    let browse_map = dedupe_browse_map(raw_browse_map);
+    let mut chart_tracks = dedupe_tracks(chart_res.unwrap_or_default());
     let artists = artists_res.unwrap_or_default();
 
-    // Also warm Vietnam Trending 20 chart into SpotdlService search cache quietly
-    if country == "VN" {
-        let _ = state
-            .spotdl
-            .fetch_chart_tracks(
-                "https://music.youtube.com/playlist?list=OLAK5uy_lEos0zuYBvGC9C0FSGG3pZ6gO4a82P6zg",
-                25,
-            )
-            .await;
-    }
+    // Capture Vietnam Trending 20 chart into SpotdlService search cache AND use as distinct Trending feed
+    let extra_trending: Vec<crate::models::Track> = if country == "VN" {
+        dedupe_tracks(
+            state
+                .spotdl
+                .fetch_chart_tracks(
+                    "https://music.youtube.com/playlist?list=OLAK5uy_lEos0zuYBvGC9C0FSGG3pZ6gO4a82P6zg",
+                    25,
+                )
+                .await
+                .unwrap_or_default(),
+        )
+    } else {
+        Vec::new()
+    };
 
     if chart_tracks.is_empty() {
         if let Ok(fb) = state
@@ -2338,12 +2384,46 @@ async fn refresh_country_home_snapshot(state: Arc<AppState>, country: String) ->
             .search_tracks(if country == "VN" { "V-Pop top hits" } else { "Top hits" })
             .await
         {
-            chart_tracks = fb;
+            chart_tracks = dedupe_tracks(fb);
         }
     }
 
     let quick_picks: Vec<_> = chart_tracks.iter().take(20).cloned().collect();
-    let trending: Vec<_> = chart_tracks.into_iter().take(12).collect();
+    let qp_visible_ids: std::collections::HashSet<String> =
+        quick_picks.iter().take(10).map(|t| t.id.clone()).collect();
+    let qp_visible_keys: std::collections::HashSet<String> = quick_picks
+        .iter()
+        .take(10)
+        .map(|t| format!("{}|{}", t.title.trim().to_lowercase(), t.artist.trim().to_lowercase()))
+        .collect();
+
+    let mut trending: Vec<crate::models::Track> = Vec::with_capacity(12);
+    let mut trend_seen_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut trend_seen_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+    for t in extra_trending.into_iter().chain(chart_tracks.iter().skip(10).cloned()) {
+        if trending.len() >= 12 {
+            break;
+        }
+        let meta_key = format!("{}|{}", t.title.trim().to_lowercase(), t.artist.trim().to_lowercase());
+        if qp_visible_ids.contains(&t.id) || qp_visible_keys.contains(&meta_key) {
+            continue;
+        }
+        if trend_seen_ids.insert(t.id.clone()) && trend_seen_keys.insert(meta_key) {
+            trending.push(t);
+        }
+    }
+    if trending.len() < 6 {
+        for t in chart_tracks {
+            if trending.len() >= 12 {
+                break;
+            }
+            let meta_key = format!("{}|{}", t.title.trim().to_lowercase(), t.artist.trim().to_lowercase());
+            if trend_seen_ids.insert(t.id.clone()) && trend_seen_keys.insert(meta_key) {
+                trending.push(t);
+            }
+        }
+    }
 
     let now_unix = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

@@ -30,6 +30,54 @@ const ARTIST_REGIONS: { label: ArtistRegionChip; apiRegion: 'vn' | 'us' | 'kr' |
   { label: 'GB', apiRegion: 'cn' },
 ];
 
+const PREFERRED_CATEGORY_ORDER = [
+  'Trending Music',
+  'V-Pop Rising',
+  'Top Albums',
+  'Lofi Chill Vietnam',
+  'Viral Hits Vietnam',
+  'Rap Viet',
+  'US UK Top Hits',
+  'K-Pop ON!',
+  'Indie Vietnam',
+  'Acoustic Thu Gian',
+  'Party Anthems',
+  'Workout Energy',
+  'Piano Focus',
+  'Gaming Music',
+  'Sleep Sounds',
+];
+
+function normalizeShelfTitle(raw?: string): string {
+  return (raw || '')
+    .toLowerCase()
+    .replace(/\s+mix$/i, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function normalizeTrackMetaKey(t: Track): string {
+  return `${(t.title || '').trim().toLowerCase()}|${(t.artist || '').trim().toLowerCase()}`;
+}
+
+function isUniqueAndMark(
+  item: StaticPlaylist,
+  seenIds: Set<string>,
+  seenTitles: Set<string>,
+  seenCovers: Set<string>
+): boolean {
+  if (!item || item.type === 'Artist' || !item.id) return false;
+  const titleKey = normalizeShelfTitle(item.title) || item.id;
+  const coverKey = (item.cover_url || '').trim();
+  if (seenIds.has(item.id) || seenTitles.has(titleKey)) return false;
+  if (coverKey && seenCovers.has(coverKey)) return false;
+
+  seenIds.add(item.id);
+  seenTitles.add(titleKey);
+  if (coverKey) seenCovers.add(coverKey);
+  return true;
+}
+
 export default function Discovery() {
   const layout = useAdaptiveLayout();
   const [initialCache] = useState(() => libraryService.readCachedHomeSnapshot());
@@ -232,19 +280,101 @@ export default function Discovery() {
     return [visible.slice(0, mid), visible.slice(mid)];
   }, [quickPicks]);
 
-  const browseCategories = useMemo(() => {
-    const entries = Object.entries(browseData).filter(([, items]) => Array.isArray(items) && items.length > 0);
-    const nonArtist = entries.filter(([cat, items]) => {
-      const lower = cat.toLowerCase();
-      return !lower.includes('artist') && items.some(i => i.type !== 'Artist');
-    });
-    return nonArtist.slice(0, 4);
+  const { mixedForYouItems, browseCategories } = useMemo(() => {
+    const orderedEntries = Object.entries(browseData)
+      .filter(([cat, items]) => {
+        if (!Array.isArray(items) || items.length === 0) return false;
+        const lower = cat.toLowerCase();
+        return !lower.includes('artist') && items.some((i) => i.type !== 'Artist');
+      })
+      .sort(([a], [b]) => {
+        const idxA = PREFERRED_CATEGORY_ORDER.indexOf(a);
+        const idxB = PREFERRED_CATEGORY_ORDER.indexOf(b);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        return a.localeCompare(b);
+      });
+
+    const seenIds = new Set<string>();
+    const seenTitles = new Set<string>();
+    const seenCovers = new Set<string>();
+    const mixedCreators = new Set<string>();
+
+    // Round-robin pick 1 unique item per category across ordered shelves for Mixed For You
+    const mixed: StaticPlaylist[] = [];
+    const maxLen = orderedEntries.reduce((m, [, list]) => Math.max(m, list.length), 0);
+    for (let pass = 0; pass < 2 && mixed.length < 12; pass++) {
+      for (let round = 0; round < maxLen && mixed.length < 12; round++) {
+        for (const [, items] of orderedEntries) {
+          if (mixed.length >= 12) break;
+          const candidate = items[round];
+          if (!candidate || candidate.type === 'Artist') continue;
+          const creatorKey = (candidate.creator || '').trim().toLowerCase();
+          if (pass === 0 && creatorKey && mixedCreators.has(creatorKey)) continue;
+          if (isUniqueAndMark(candidate, seenIds, seenTitles, seenCovers)) {
+            if (creatorKey) mixedCreators.add(creatorKey);
+            mixed.push(candidate);
+          }
+        }
+      }
+    }
+
+    // Populate up to 4 curated browse shelves excluding anything already shown above
+    const shelves: [string, StaticPlaylist[]][] = [];
+    for (const [category, items] of orderedEntries) {
+      if (shelves.length >= 4) break;
+      const uniqueItems: StaticPlaylist[] = [];
+      for (const item of items) {
+        if (uniqueItems.length >= 15) break;
+        if (isUniqueAndMark(item, seenIds, seenTitles, seenCovers)) {
+          uniqueItems.push(item);
+        }
+      }
+      if (uniqueItems.length >= 4) {
+        shelves.push([category, uniqueItems]);
+      }
+    }
+
+    return { mixedForYouItems: mixed, browseCategories: shelves };
   }, [browseData]);
 
-  const mixedForYouItems = useMemo(() => {
-    const allItems = Object.values(browseData).flat().filter(p => p.type !== 'Artist');
-    return allItems.slice(0, 12);
-  }, [browseData]);
+  const visibleTrendingTracks = useMemo(() => {
+    const visibleQp = quickPicks.slice(0, 10);
+    const qpIds = new Set(visibleQp.map((t) => t.id));
+    const qpKeys = new Set(visibleQp.map(normalizeTrackMetaKey));
+
+    const out: Track[] = [];
+    const usedIds = new Set<string>();
+    const usedKeys = new Set<string>();
+
+    for (const t of trendingTracks) {
+      if (out.length >= 10) break;
+      const k = normalizeTrackMetaKey(t);
+      if (qpIds.has(t.id) || qpKeys.has(k)) continue;
+      if (!usedIds.has(t.id) && !usedKeys.has(k)) {
+        usedIds.add(t.id);
+        usedKeys.add(k);
+        out.push(t);
+      }
+    }
+    if (out.length < 6) {
+      for (const t of quickPicks.slice(10, 20)) {
+        if (out.length >= 10) break;
+        const k = normalizeTrackMetaKey(t);
+        if (qpIds.has(t.id) || qpKeys.has(k)) continue;
+        if (!usedIds.has(t.id) && !usedKeys.has(k)) {
+          usedIds.add(t.id);
+          usedKeys.add(k);
+          out.push(t);
+        }
+      }
+    }
+    if (out.length === 0) {
+      return trendingTracks.slice(0, 10);
+    }
+    return out;
+  }, [trendingTracks, quickPicks]);
 
   return (
     <div
@@ -560,10 +690,10 @@ export default function Discovery() {
             </div>
 
             <div className="flex items-center gap-2">
-              {trendingTracks.length > 0 && (
+              {visibleTrendingTracks.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => playTrack(trendingTracks[0], trendingTracks)}
+                  onClick={() => playTrack(visibleTrendingTracks[0], visibleTrendingTracks)}
                   className="h-9 px-4 rounded-full bg-[var(--apple-bg-tertiary)] border border-[var(--apple-separator)] text-[13px] font-semibold text-[var(--apple-label-primary)] hover:bg-[var(--apple-hover)] transition"
                 >
                   Play All
@@ -578,25 +708,25 @@ export default function Discovery() {
             </div>
           </div>
 
-          {trendingLoading && trendingTracks.length === 0 ? (
+          {trendingLoading && visibleTrendingTracks.length === 0 ? (
             <div className="apple-group-card p-3 space-y-2">
               {[1, 2, 3, 4, 5].map(i => (
                 <Skeleton key={i} className="h-14 w-full rounded-xl" />
               ))}
             </div>
-          ) : layout.useGroupedTwoColumn && trendingTracks.length > 4 ? (
+          ) : layout.useGroupedTwoColumn && visibleTrendingTracks.length > 4 ? (
             <div className="grid grid-cols-2 gap-4 fold-hinge-aware">
-              {[trendingTracks.slice(0, Math.ceil(trendingTracks.length / 2)), trendingTracks.slice(Math.ceil(trendingTracks.length / 2))].map((col, colIdx) => (
+              {[visibleTrendingTracks.slice(0, Math.ceil(visibleTrendingTracks.length / 2)), visibleTrendingTracks.slice(Math.ceil(visibleTrendingTracks.length / 2))].map((col, colIdx) => (
                 <div key={`trend-col-${colIdx}`} className="apple-group-card p-1.5 overflow-hidden">
                   {col.map((track, idx) => {
-                    const globalIdx = colIdx === 0 ? idx : Math.ceil(trendingTracks.length / 2) + idx;
+                    const globalIdx = colIdx === 0 ? idx : Math.ceil(visibleTrendingTracks.length / 2) + idx;
                     return (
                       <TrackRow
                         key={`trending-${track.id}-${globalIdx}`}
                         track={track}
                         index={globalIdx}
                         rankDelta={globalIdx < 3 ? 'up' : globalIdx % 4 === 0 ? 'down' : 'neutral'}
-                        queue={trendingTracks}
+                        queue={visibleTrendingTracks}
                         className={idx < col.length - 1 ? '' : 'border-b-0'}
                       />
                     );
@@ -606,13 +736,13 @@ export default function Discovery() {
             </div>
           ) : (
             <div className="apple-group-card p-1.5 overflow-hidden">
-              {trendingTracks.map((track, idx) => (
+              {visibleTrendingTracks.map((track, idx) => (
                 <TrackRow
                   key={`trending-${track.id}-${idx}`}
                   track={track}
                   index={idx}
                   rankDelta={idx < 3 ? 'up' : idx % 4 === 0 ? 'down' : 'neutral'}
-                  queue={trendingTracks}
+                  queue={visibleTrendingTracks}
                 />
               ))}
             </div>
