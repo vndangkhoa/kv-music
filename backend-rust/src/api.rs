@@ -829,9 +829,10 @@ pub async fn stream_handler(
             let body = if is_head {
                 Body::empty()
             } else if let Some(rx) = plan.body_rx {
-                Body::from_stream(futures::stream::unfold(rx, |mut rx| async move {
-                    rx.recv().await.map(|item| (item, rx))
-                }))
+                Body::from_stream(futures::StreamExt::fuse(futures::stream::unfold(
+                    rx,
+                    |mut rx| async move { rx.recv().await.map(|item| (item, rx)) },
+                )))
             } else {
                 Body::from(plan.initial_bytes)
             };
@@ -2641,5 +2642,27 @@ pub async fn home_handler(
             )
                 .into_response()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use futures::StreamExt;
+
+    #[tokio::test]
+    async fn fused_unfold_stream_allows_repeated_poll_after_eof() {
+        let (tx, rx) = tokio::sync::mpsc::channel::<&'static str>(2);
+        tx.send("chunk").await.unwrap();
+        drop(tx);
+
+        let mut stream = Box::pin(futures::StreamExt::fuse(futures::stream::unfold(
+            rx,
+            |mut rx| async move { rx.recv().await.map(|item| (item, rx)) },
+        )));
+
+        assert_eq!(stream.next().await, Some("chunk"));
+        assert_eq!(stream.next().await, None);
+        // Polling again after Poll::Ready(None) must return None instead of panicking.
+        assert_eq!(stream.next().await, None);
     }
 }
